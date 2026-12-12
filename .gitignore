@@ -1,5 +1,9 @@
-# Dependencies
-/node_modules
+# ==========================================
+# JDI Financial Manager — Master .gitignore
+# ==========================================
+
+# 1. Dependencies & Package Managers
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -8,40 +12,85 @@
 !.yarn/releases
 !.yarn/versions
 
-# Next.js Build Output
-/.next/
-/out/
-/build
+# 2. Build & Compilation Artifacts
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
 
-# Vercel
-.vercel
-
-# Testing & Coverage
-/coverage
-
-# Environment Variables
+# 3. Environment Variables & Secrets (CRITICAL SECURITY)
 .env
 .env*.local
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
+*.env
+# Ensure template examples are explicitly tracked
+!.env.example
+!*.env.example
 
-# Debug Logs
+# 4. Certificates & Keys
+*.pem
+*.key
+*.cert
+*.crt
+*.pfx
+*.p12
+
+# 5. Testing & Code Coverage
+coverage/
+.nyc_output/
+reports/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# 6. Caches & Temporary Artifacts
+.cache/
+.turbo/
+.eslintcache
+.parcel-cache/
+tmp/
+temp/
+
+# 7. Logs & Process Files
+logs/
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-.pnpm-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+*.pid
+*.seed
+*.pid.lock
 
-# OS & Temp Files
+# 8. Hosting & Platform Specific
+.vercel/
+
+# 9. Operating System Files
 .DS_Store
-*.pem
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
 Thumbs.db
+desktop.ini
 
-# TypeScript & IDE
-*.tsbuildinfo
-next-env.d.ts
+# 10. IDE & Editor Artifacts
 .idea/
-.vscode/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 *.swp
 *.swo
+*~
+
+# 11. AI Agents & Local Skills
+.agents/
+.skills/

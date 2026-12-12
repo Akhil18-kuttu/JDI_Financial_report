@@ -38,6 +38,7 @@ import {
   clearAdminSession,
   SUBMISSION_STATUSES,
 } from "@/lib/services/formStorage";
+import { getAuthSession, logout as authLogout } from "@/lib/services/authService";
 import { formatINR, formatDate } from "@/lib/utils/formatters";
 import {
   calculateTotalMonthlyIncome,
@@ -119,17 +120,28 @@ export default function AdminDashboardPage() {
 
   // Authentication check & Real-time Live Submissions Sync across tabs/windows
   useEffect(() => {
-    const userSession = getAdminSession();
-    if (!userSession) {
-      router.replace("/adminlogin");
-      return;
+    let mounted = true;
+
+    async function checkAuth() {
+      const authSession = await getAuthSession();
+      const legacySession = getAdminSession();
+      const userSession = authSession || legacySession;
+
+      if (!mounted) return;
+
+      if (!userSession) {
+        window.location.href = "/adminlogin";
+        return;
+      }
+
+      setSession(userSession.user || userSession);
+      const initialSubmissions = getAllSubmissions();
+      setSubmissions(initialSubmissions);
+      knownSubmissionsRef.current = initialSubmissions.length;
+      setIsLoaded(true);
     }
 
-    setSession(userSession);
-    const initialSubmissions = getAllSubmissions();
-    setSubmissions(initialSubmissions);
-    knownSubmissionsRef.current = initialSubmissions.length;
-    setIsLoaded(true);
+    checkAuth();
 
     // 1. Cross-tab localStorage updates
     const handleStorage = (e) => {
@@ -169,6 +181,7 @@ export default function AdminDashboardPage() {
     const interval = setInterval(() => refreshSubmissions(true), 2000);
 
     return () => {
+      mounted = false;
       window.removeEventListener("storage", handleStorage);
       window.removeEventListener("focus", () => refreshSubmissions(true));
       window.removeEventListener("jdi_new_submission", handleNewSubmissionEvent);
@@ -177,9 +190,10 @@ export default function AdminDashboardPage() {
     };
   }, [router]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await authLogout();
     clearAdminSession();
-    router.replace("/adminlogin");
+    window.location.href = "/adminlogin";
   };
 
   const handleStatusChange = (submissionId, newStatus) => {
@@ -264,13 +278,34 @@ export default function AdminDashboardPage() {
 
             <div className="h-4 w-px bg-slate-200 hidden sm:block" />
 
+            {session?.role === "SUPER_ADMIN" && (
+              <button
+                type="button"
+                onClick={() => router.push("/superadmin")}
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-100 hover:bg-purple-200 text-purple-800 border border-purple-300 transition-colors cursor-pointer shadow-xs"
+              >
+                <span>⚡ Super Admin Console</span>
+              </button>
+            )}
+
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">
-                A
+              <div
+                className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs ${
+                  session?.role === "SUPER_ADMIN"
+                    ? "bg-purple-600 text-white"
+                    : "bg-blue-100 text-blue-700"
+                }`}
+              >
+                {session?.role === "SUPER_ADMIN" ? "SA" : "A"}
               </div>
-              <span className="font-medium text-slate-700 hidden md:inline-block">
-                {session?.username || "Administrator"}
-              </span>
+              <div className="hidden md:flex flex-col text-left">
+                <span className="font-semibold text-slate-800 leading-tight">
+                  {session?.username || "Administrator"}
+                </span>
+                <span className="text-[10px] text-slate-500 font-mono">
+                  {session?.role || "ADMIN"}
+                </span>
+              </div>
             </div>
 
             {/* Real-time Notification Bell */}
