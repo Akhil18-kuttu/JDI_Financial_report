@@ -3,48 +3,178 @@ import { z } from "zod";
 // Regex for valid Indian 10-digit mobile numbers (starting with 6, 7, 8, or 9)
 const indianMobileRegex = /^[6-9]\d{9}$/;
 
+// Regex for valid Indian PAN (5 uppercase letters, 4 digits, 1 uppercase letter)
+const indianPanRegex = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+
+// Upper bound for monetary inputs (₹1 Lakh Crore) to prevent overflow
+const MAX_MONETARY_AMOUNT = 1_000_000_000_000;
+
+/**
+ * Sanitizes text input by stripping HTML angle brackets and control characters
+ * to protect against XSS and malformed payloads.
+ */
+export function sanitizeText(val) {
+  if (typeof val !== "string") return "";
+  return val
+    .replace(/[<>]/g, "")
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .trim();
+}
+
+const sanitizedOptionalText = (maxLen = 120, label = "Field") =>
+  z
+    .union([z.string(), z.null(), z.undefined()])
+    .transform((val) => sanitizeText(val ?? ""))
+    .pipe(z.string().max(maxLen, `${label} must be under ${maxLen} characters`))
+    .optional()
+    .default("");
+
 // Helper for numeric inputs that can be numbers or strings
-const nonNegativeNumber = (fieldName = "Amount") =>
-  z.union([z.number(), z.string()])
+const nonNegativeNumber = (fieldName = "Amount", max = MAX_MONETARY_AMOUNT) =>
+  z
+    .union([z.number(), z.string()])
     .transform((val) => {
       if (typeof val === "number") return val;
       if (!val) return 0;
-      const parsed = parseFloat(String(val).replace(/[^0-9.-]/g, ""));
-      return isNaN(parsed) ? 0 : parsed;
+      const cleaned = String(val).replace(/,/g, "").trim();
+      if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return NaN;
+      return parseFloat(cleaned);
     })
-    .pipe(z.number().min(0, `${fieldName} cannot be negative`));
+    .pipe(
+      z
+        .number({ invalid_type_error: `${fieldName} must be a valid number` })
+        .finite(`${fieldName} must be a finite number`)
+        .min(0, `${fieldName} cannot be negative`)
+        .max(max, `${fieldName} exceeds maximum allowed limit`)
+    )
+    .optional()
+    .default(0);
 
-const optionalNonNegativeNumber = (fieldName = "Amount") =>
-  z.union([z.number(), z.string(), z.null(), z.undefined()])
+const optionalNonNegativeNumber = (fieldName = "Amount", max = MAX_MONETARY_AMOUNT) =>
+  z
+    .union([z.number(), z.string(), z.null(), z.undefined()])
     .transform((val) => {
-      if (val === null || val === undefined || val === "") return 0;
-      const parsed = parseFloat(String(val).replace(/[^0-9.-]/g, ""));
-      return isNaN(parsed) ? 0 : parsed;
+      if (val === null || val === undefined || String(val).trim() === "") return 0;
+      if (typeof val === "number") return val;
+      const cleaned = String(val).replace(/,/g, "").trim();
+      if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return NaN;
+      return parseFloat(cleaned);
     })
-    .pipe(z.number().min(0, `${fieldName} cannot be negative`));
+    .pipe(
+      z
+        .number({ invalid_type_error: `${fieldName} must be a valid number` })
+        .finite(`${fieldName} must be a finite number`)
+        .min(0, `${fieldName} cannot be negative`)
+        .max(max, `${fieldName} exceeds maximum allowed limit`)
+    )
+    .optional()
+    .default(0);
 
 /**
- * Step 1: Personal Information Schema
+ * Step 1: Primary Personal Information Schema (Mandatory Core + Optional PAN/Nominee)
  */
 export const personalInfoSchema = z.object({
-  fullName: z.string().trim().min(2, "Full name is required (at least 2 characters)"),
-  dob: z.string().min(1, "Date of birth is required"),
-  age: z.coerce
-    .number()
-    .min(18, "Age must be at least 18")
-    .max(100, "Please enter a valid age under 100"),
+  fullName: z
+    .string()
+    .transform(sanitizeText)
+    .pipe(
+      z
+        .string()
+        .min(2, "Full name is required (at least 2 characters)")
+        .max(100, "Full name must be under 100 characters")
+    ),
+  dob: z
+    .string()
+    .min(1, "Date of birth is required")
+    .refine((val) => {
+      const d = new Date(val);
+      if (Number.isNaN(d.getTime())) return false;
+      return d <= new Date();
+    }, "Date of birth cannot be in the future")
+    .refine((val) => {
+      const d = new Date(val);
+      if (Number.isNaN(d.getTime())) return false;
+      const today = new Date();
+      let age = today.getFullYear() - d.getFullYear();
+      const m = today.getMonth() - d.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < d.getDate())) age--;
+      return age >= 18 && age <= 100;
+    }, "Client must be between 18 and 100 years old"),
+  age: z
+    .union([z.number(), z.string(), z.null(), z.undefined()])
+    .optional()
+    .transform((val) => {
+      if (val === null || val === undefined || val === "") return undefined;
+      const n = Number(val);
+      return Number.isFinite(n) ? n : undefined;
+    }),
   gender: z.enum(["Male", "Female", "Other"], {
-    errorMap: () => ({ message: "Please select a gender" }),
+    error: "Please select a gender",
   }),
   mobile: z
     .string()
-    .trim()
-    .regex(indianMobileRegex, "Enter a valid 10-digit Indian mobile number (e.g. 9876543210)"),
-  email: z.string().trim().email("Please enter a valid email address"),
-  address: z.string().trim().min(5, "Address is required (at least 5 characters)"),
-  city: z.string().trim().min(2, "City is required"),
-  state: z.string().trim().min(2, "State is required"),
-  occupation: z.string().trim().min(2, "Occupation is required"),
+    .transform((val) => val.replace(/\D/g, "").slice(0, 10))
+    .pipe(
+      z
+        .string()
+        .regex(
+          indianMobileRegex,
+          "Enter a valid 10-digit Indian mobile number starting with 6-9"
+        )
+    ),
+  email: z
+    .string()
+    .transform((val) => sanitizeText(val).toLowerCase())
+    .pipe(
+      z
+        .string()
+        .email("Please enter a valid email address")
+        .max(120, "Email must be under 120 characters")
+    ),
+  address: z
+    .string()
+    .transform(sanitizeText)
+    .pipe(
+      z
+        .string()
+        .min(5, "Address is required (at least 5 characters)")
+        .max(250, "Address must be under 250 characters")
+    ),
+  city: z
+    .string()
+    .transform(sanitizeText)
+    .pipe(
+      z
+        .string()
+        .min(2, "City is required")
+        .max(80, "City must be under 80 characters")
+    ),
+  state: z
+    .string()
+    .transform(sanitizeText)
+    .pipe(
+      z
+        .string()
+        .min(2, "State is required")
+        .max(80, "State must be under 80 characters")
+    ),
+  occupation: z
+    .string()
+    .transform(sanitizeText)
+    .pipe(
+      z
+        .string()
+        .min(2, "Occupation is required")
+        .max(80, "Occupation must be under 80 characters")
+    ),
+  pan: z
+    .union([z.string(), z.null(), z.undefined()])
+    .transform((val) => sanitizeText(val ?? "").toUpperCase())
+    .refine(
+      (val) => val === "" || indianPanRegex.test(val),
+      "Enter a valid 10-character PAN (e.g. ABCDE1234F)"
+    ),
+  nominee: sanitizedOptionalText(100, "Nominee name"),
 });
 
 /**
@@ -321,3 +451,211 @@ export const WIZARD_STEPS = [
   { id: 10, key: "additional", label: "Additional", title: "Additional Information", description: "Insurance, documents & notes" },
   { id: 11, key: "review", label: "Review", title: "Review & Submit", description: "Verify all details & submit for review" },
 ];
+
+/**
+ * Indian States & Union Territories for state recommendation datalist
+ */
+export const INDIAN_STATES = [
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chhattisgarh",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
+  "Andaman and Nicobar Islands",
+  "Chandigarh",
+  "Dadra and Nagar Haveli and Daman and Diu",
+  "Delhi",
+  "Jammu and Kashmir",
+  "Ladakh",
+  "Lakshadweep",
+  "Puducherry",
+];
+
+/**
+ * Goal presets matching Confidential Data.docx Financial Goal Summary
+ */
+export const CONFIDENTIAL_GOAL_PRESETS = [
+  "Child-1 Graduation",
+  "Child-1 Post Graduation",
+  "Child-1 Marriage",
+  "Child-2 Graduation",
+  "Child-2 Post Graduation",
+  "Child-2 Marriage",
+  "Child-3 Graduation",
+  "Child-3 Post Graduation",
+  "Child-3 Marriage",
+  "Vacation plan 1",
+  "Vacation plan 2",
+  "Vacation plan 3",
+  "Vacation plan 4",
+  "Buy / build a house",
+  "Buy a car & bike",
+  "Other Goals",
+  "Retirement",
+];
+
+const optionalYearSchema = z
+  .union([z.number(), z.string(), z.null(), z.undefined()])
+  .transform((val) => {
+    if (val === null || val === undefined || String(val).trim() === "") return "";
+    const n = Number(val);
+    return Number.isFinite(n) ? Math.trunc(n) : NaN;
+  })
+  .refine((val) => {
+    if (val === "") return true;
+    const yr = new Date().getFullYear();
+    return Number.isInteger(val) && val >= yr && val <= yr + 70;
+  }, "Target year must be between current year and +70 years");
+
+const optionalTenureSchema = z
+  .union([z.number(), z.string(), z.null(), z.undefined()])
+  .transform((val) => {
+    if (val === null || val === undefined || String(val).trim() === "") return "";
+    const n = Number(val);
+    return Number.isFinite(n) ? n : NaN;
+  })
+  .refine((val) => val === "" || (typeof val === "number" && val >= 0 && val <= 70), "Tenure must be between 0 and 70 years");
+
+/**
+ * Confidential Data Worksheet Intake Schema
+ * - Primary personal details are mandatory.
+ * - All financial worksheet sections (Family, Income/Expenses, Assets/Liabilities,
+ *   Emergency/Insurance/Tax, Goals) are optional ("user choice") with strict validation when filled.
+ */
+export const confidentialIntakeSchema = personalInfoSchema.extend({
+  // Optional Family Profile
+  familyMembers: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        name: z
+          .string()
+          .transform(sanitizeText)
+          .pipe(z.string().min(2, "Please enter family member name").max(100)),
+        relationship: z
+          .string()
+          .transform(sanitizeText)
+          .pipe(z.string().min(1, "Relationship is required").max(50)),
+        dob: sanitizedOptionalText(20, "DOB"),
+        age: z.coerce
+          .number({ invalid_type_error: "Age must be a number" })
+          .min(0, "Age cannot be negative")
+          .max(110, "Age must be 110 or less"),
+        occupation: sanitizedOptionalText(80, "Occupation"),
+      })
+    )
+    .max(15, "Maximum 15 family members allowed")
+    .default([]),
+
+  // Optional Monthly Income & Expenditure Statement
+  incomeStatement: z
+    .object({
+      salaryBusiness: optionalNonNegativeNumber("Salary / Business income"),
+      rentalIncome: optionalNonNegativeNumber("Rental income"),
+      otherIncome: optionalNonNegativeNumber("Other income"),
+    })
+    .default({ salaryBusiness: 0, rentalIncome: 0, otherIncome: 0 }),
+
+  expenseStatement: z
+    .object({
+      householdExpense: optionalNonNegativeNumber("Household expense"),
+      monthlySavings: optionalNonNegativeNumber("Monthly savings"),
+      loanEMI: optionalNonNegativeNumber("Loan EMI"),
+    })
+    .default({ householdExpense: 0, monthlySavings: 0, loanEMI: 0 }),
+
+  // Optional Financial Assets & Liabilities
+  assetStatement: z
+    .object({
+      fd: optionalNonNegativeNumber("Fixed Deposit (FD)"),
+      sb: optionalNonNegativeNumber("Savings Bank (SB)"),
+      shares: optionalNonNegativeNumber("Shares"),
+      mutualFund: optionalNonNegativeNumber("Mutual Fund"),
+      otherInvestment: optionalNonNegativeNumber("Other Investment"),
+    })
+    .default({ fd: 0, sb: 0, shares: 0, mutualFund: 0, otherInvestment: 0 }),
+
+  liabilityStatement: z
+    .object({
+      housingLoan: optionalNonNegativeNumber("Housing Loan"),
+      carLoan: optionalNonNegativeNumber("Car Loan"),
+      creditCard: optionalNonNegativeNumber("Credit Card"),
+      goldLoan: optionalNonNegativeNumber("Gold Loan"),
+      personalLoan: optionalNonNegativeNumber("Personal Loan"),
+    })
+    .default({ housingLoan: 0, carLoan: 0, creditCard: 0, goldLoan: 0, personalLoan: 0 }),
+
+  // Optional Emergency Fund, Insurance & Tax Planning
+  emergencyFund: z
+    .object({
+      source: sanitizedOptionalText(100, "Emergency fund source"),
+      institution: sanitizedOptionalText(100, "Institution"),
+      amount: optionalNonNegativeNumber("Emergency fund amount"),
+    })
+    .default({ source: "", institution: "", amount: 0 }),
+
+  termInsurance: z
+    .object({
+      sumAssured: optionalNonNegativeNumber("Term insurance sum assured"),
+      policyNo: sanitizedOptionalText(60, "Policy number"),
+      servicedBy: sanitizedOptionalText(100, "Serviced by"),
+    })
+    .default({ sumAssured: 0, policyNo: "", servicedBy: "" }),
+
+  healthInsurance: z
+    .object({
+      familyCover: optionalNonNegativeNumber("Family health insurance cover"),
+      policyNo: sanitizedOptionalText(60, "Policy number"),
+      companyName: sanitizedOptionalText(100, "Company name"),
+    })
+    .default({ familyCover: 0, policyNo: "", companyName: "" }),
+
+  taxPlanning: z
+    .object({
+      totalIncome: optionalNonNegativeNumber("Total income"),
+      section80C: optionalNonNegativeNumber("Section 80(C)"),
+      section80D: optionalNonNegativeNumber("Section 80(D)"),
+      taxableIncome: optionalNonNegativeNumber("Taxable income"),
+    })
+    .default({ totalIncome: 0, section80C: 0, section80D: 0, taxableIncome: 0 }),
+
+  // Optional Financial Goal Summary
+  goalItems: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        goalName: z
+          .string()
+          .transform(sanitizeText)
+          .pipe(z.string().min(2, "Goal name is required").max(100)),
+        targetYear: optionalYearSchema,
+        tenure: optionalTenureSchema,
+        expectedCost: optionalNonNegativeNumber("Expected cost"),
+      })
+    )
+    .max(25, "Maximum 25 goals allowed")
+    .default([]),
+});

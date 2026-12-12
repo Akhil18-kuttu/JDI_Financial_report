@@ -67,6 +67,8 @@ const blankClientData = {
   mobile: "",
   email: "",
   occupation: "",
+  pan: "",
+  nominee: "",
   address: "",
   city: "",
   state: "",
@@ -107,6 +109,10 @@ const blankClientData = {
   hasWill: false,
   hasEmergencyFund: false,
   plannerNotes: "",
+  emergencyFundDetails: { source: "", institution: "", amount: "" },
+  termInsuranceDetails: { sumAssured: "", policyNo: "", servicedBy: "" },
+  healthInsuranceDetails: { familyCover: "", policyNo: "", companyName: "" },
+  taxPlanning: { totalIncome: "", section80C: "", section80D: "", taxableIncome: "" },
 };
 
 function AdminEditContent() {
@@ -583,6 +589,7 @@ function AdminEditContent() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Age</label>
                   <input
                     type="number"
+                    onWheel={(e) => e.currentTarget.blur()}
                     value={formData.age ?? ""}
                     onChange={(e) => handleFieldChange("age", e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
@@ -661,6 +668,29 @@ function AdminEditContent() {
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">PAN Number</label>
+                  <input
+                    type="text"
+                    maxLength={10}
+                    value={formData.pan || ""}
+                    onChange={(e) => handleFieldChange("pan", e.target.value.toUpperCase())}
+                    placeholder="e.g. ABCDE1234F"
+                    className="w-full px-3 py-2 text-sm uppercase border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Nominee Name</label>
+                  <input
+                    type="text"
+                    value={formData.nominee || ""}
+                    onChange={(e) => handleFieldChange("nominee", e.target.value)}
+                    placeholder="e.g. Spouse / Parent Name"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -708,6 +738,7 @@ function AdminEditContent() {
                         <label className="block text-[11px] font-semibold text-slate-500">Age</label>
                         <input
                           type="number"
+                          onWheel={(e) => e.currentTarget.blur()}
                           value={m.age ?? ""}
                           onChange={(e) => handleUpdateFamily(i, "age", e.target.value)}
                           className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
@@ -795,6 +826,7 @@ function AdminEditContent() {
                       <label className="block text-[11px] font-semibold text-slate-500">Amount (₹)</label>
                       <input
                         type="number"
+                        onWheel={(e) => e.currentTarget.blur()}
                         value={inc.amount ?? ""}
                         onChange={(e) => handleUpdateIncome(i, "amount", e.target.value)}
                         className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
@@ -845,6 +877,7 @@ function AdminEditContent() {
                     <label className="block text-xs font-semibold text-slate-700 mb-1">{item.label}</label>
                     <input
                       type="number"
+                      onWheel={(e) => e.currentTarget.blur()}
                       value={formData.expenses?.[item.key] ?? ""}
                       onChange={(e) => handleExpenseChange(item.key, e.target.value)}
                       className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
@@ -895,6 +928,7 @@ function AdminEditContent() {
                       <label className="block text-[11px] font-semibold text-slate-500">Current Value (₹)</label>
                       <input
                         type="number"
+                        onWheel={(e) => e.currentTarget.blur()}
                         value={ast.currentValue ?? ""}
                         onChange={(e) => handleUpdateAsset(i, "currentValue", e.target.value)}
                         className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
@@ -964,6 +998,7 @@ function AdminEditContent() {
                       <label className="block text-[11px] font-semibold text-slate-500">Outstanding (₹)</label>
                       <input
                         type="number"
+                        onWheel={(e) => e.currentTarget.blur()}
                         value={l.outstandingAmount ?? ""}
                         onChange={(e) => handleUpdateLiability(i, "outstandingAmount", e.target.value)}
                         className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
@@ -973,6 +1008,7 @@ function AdminEditContent() {
                       <label className="block text-[11px] font-semibold text-slate-500">EMI (₹)</label>
                       <input
                         type="number"
+                        onWheel={(e) => e.currentTarget.blur()}
                         value={l.emi ?? ""}
                         onChange={(e) => handleUpdateLiability(i, "emi", e.target.value)}
                         className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
@@ -1033,6 +1069,7 @@ function AdminEditContent() {
                       <label className="block text-[11px] font-semibold text-slate-500">Value (₹)</label>
                       <input
                         type="number"
+                        onWheel={(e) => e.currentTarget.blur()}
                         value={inv.currentValue ?? ""}
                         onChange={(e) => handleUpdateInvestment(i, "currentValue", e.target.value)}
                         className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
@@ -1042,6 +1079,7 @@ function AdminEditContent() {
                       <label className="block text-[11px] font-semibold text-slate-500">SIP (₹/mo)</label>
                       <input
                         type="number"
+                        onWheel={(e) => e.currentTarget.blur()}
                         value={inv.monthlySIP ?? ""}
                         onChange={(e) => handleUpdateInvestment(i, "monthlySIP", e.target.value)}
                         className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
@@ -1051,6 +1089,7 @@ function AdminEditContent() {
                       <label className="block text-[11px] font-semibold text-slate-500">Ret.%</label>
                       <input
                         type="number"
+                        onWheel={(e) => e.currentTarget.blur()}
                         value={inv.expectedReturn ?? ""}
                         onChange={(e) => handleUpdateInvestment(i, "expectedReturn", e.target.value)}
                         className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
@@ -1111,6 +1150,7 @@ function AdminEditContent() {
                       <label className="block text-[11px] font-semibold text-slate-500">Cost in Today's ₹</label>
                       <input
                         type="number"
+                        onWheel={(e) => e.currentTarget.blur()}
                         value={g.currentCost ?? ""}
                         onChange={(e) => handleUpdateGoal(i, "currentCost", e.target.value)}
                         className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
@@ -1120,6 +1160,7 @@ function AdminEditContent() {
                       <label className="block text-[11px] font-semibold text-slate-500">Target Year</label>
                       <input
                         type="number"
+                        onWheel={(e) => e.currentTarget.blur()}
                         value={g.targetYear ?? ""}
                         onChange={(e) => handleUpdateGoal(i, "targetYear", e.target.value)}
                         className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
@@ -1163,6 +1204,7 @@ function AdminEditContent() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Current Age</label>
                   <input
                     type="number"
+                    onWheel={(e) => e.currentTarget.blur()}
                     value={formData.currentAge ?? ""}
                     onChange={(e) => handleFieldChange("currentAge", e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
@@ -1173,6 +1215,7 @@ function AdminEditContent() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Retirement Age</label>
                   <input
                     type="number"
+                    onWheel={(e) => e.currentTarget.blur()}
                     value={formData.retirementAge ?? ""}
                     onChange={(e) => handleFieldChange("retirementAge", e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
@@ -1183,6 +1226,7 @@ function AdminEditContent() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Life Expectancy</label>
                   <input
                     type="number"
+                    onWheel={(e) => e.currentTarget.blur()}
                     value={formData.lifeExpectancy ?? ""}
                     onChange={(e) => handleFieldChange("lifeExpectancy", e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
@@ -1193,6 +1237,7 @@ function AdminEditContent() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Desired Monthly Income (₹)</label>
                   <input
                     type="number"
+                    onWheel={(e) => e.currentTarget.blur()}
                     value={formData.desiredMonthlyIncome ?? ""}
                     onChange={(e) => handleFieldChange("desiredMonthlyIncome", e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
@@ -1203,6 +1248,7 @@ function AdminEditContent() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Current Savings (₹)</label>
                   <input
                     type="number"
+                    onWheel={(e) => e.currentTarget.blur()}
                     value={formData.currentRetirementSavings ?? ""}
                     onChange={(e) => handleFieldChange("currentRetirementSavings", e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
@@ -1213,6 +1259,7 @@ function AdminEditContent() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Existing Pension (₹/mo)</label>
                   <input
                     type="number"
+                    onWheel={(e) => e.currentTarget.blur()}
                     value={formData.existingPension ?? ""}
                     onChange={(e) => handleFieldChange("existingPension", e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
@@ -1223,6 +1270,7 @@ function AdminEditContent() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Pension Hike (% p.a.)</label>
                   <input
                     type="number"
+                    onWheel={(e) => e.currentTarget.blur()}
                     value={formData.expectedPensionIncrease ?? ""}
                     onChange={(e) => handleFieldChange("expectedPensionIncrease", e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
@@ -1253,8 +1301,15 @@ function AdminEditContent() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Term Life Insurance Cover (₹)</label>
                   <input
                     type="number"
+                    onWheel={(e) => e.currentTarget.blur()}
                     value={formData.lifeInsuranceCover ?? ""}
-                    onChange={(e) => handleFieldChange("lifeInsuranceCover", e.target.value)}
+                    onChange={(e) => {
+                      handleFieldChange("lifeInsuranceCover", e.target.value);
+                      handleFieldChange("termInsuranceDetails", {
+                        ...(formData.termInsuranceDetails || {}),
+                        sumAssured: e.target.value,
+                      });
+                    }}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
                   />
                 </div>
@@ -1263,10 +1318,191 @@ function AdminEditContent() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Health Insurance Cover (₹)</label>
                   <input
                     type="number"
+                    onWheel={(e) => e.currentTarget.blur()}
                     value={formData.healthInsuranceCover ?? ""}
-                    onChange={(e) => handleFieldChange("healthInsuranceCover", e.target.value)}
+                    onChange={(e) => {
+                      handleFieldChange("healthInsuranceCover", e.target.value);
+                      handleFieldChange("healthInsuranceDetails", {
+                        ...(formData.healthInsuranceDetails || {}),
+                        familyCover: e.target.value,
+                      });
+                    }}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Term Policy No</label>
+                  <input
+                    type="text"
+                    value={formData.termInsuranceDetails?.policyNo || ""}
+                    onChange={(e) =>
+                      handleFieldChange("termInsuranceDetails", {
+                        ...(formData.termInsuranceDetails || {}),
+                        policyNo: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Term Insurer / Serviced By</label>
+                  <input
+                    type="text"
+                    value={formData.termInsuranceDetails?.servicedBy || ""}
+                    onChange={(e) =>
+                      handleFieldChange("termInsuranceDetails", {
+                        ...(formData.termInsuranceDetails || {}),
+                        servicedBy: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Health Policy No</label>
+                  <input
+                    type="text"
+                    value={formData.healthInsuranceDetails?.policyNo || ""}
+                    onChange={(e) =>
+                      handleFieldChange("healthInsuranceDetails", {
+                        ...(formData.healthInsuranceDetails || {}),
+                        policyNo: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Health Insurance Company</label>
+                  <input
+                    type="text"
+                    value={formData.healthInsuranceDetails?.companyName || ""}
+                    onChange={(e) =>
+                      handleFieldChange("healthInsuranceDetails", {
+                        ...(formData.healthInsuranceDetails || {}),
+                        companyName: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div className="sm:col-span-2 border-t border-slate-100 pt-3 mt-1">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">
+                    Emergency Fund & Tax Planning
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Emergency Fund Source</label>
+                      <input
+                        type="text"
+                        value={formData.emergencyFundDetails?.source || ""}
+                        onChange={(e) =>
+                          handleFieldChange("emergencyFundDetails", {
+                            ...(formData.emergencyFundDetails || {}),
+                            source: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Emergency Fund Institution</label>
+                      <input
+                        type="text"
+                        value={formData.emergencyFundDetails?.institution || ""}
+                        onChange={(e) =>
+                          handleFieldChange("emergencyFundDetails", {
+                            ...(formData.emergencyFundDetails || {}),
+                            institution: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Emergency Fund Amount (₹)</label>
+                      <input
+                        type="number"
+                        onWheel={(e) => e.currentTarget.blur()}
+                        value={formData.emergencyFundDetails?.amount ?? ""}
+                        onChange={(e) =>
+                          handleFieldChange("emergencyFundDetails", {
+                            ...(formData.emergencyFundDetails || {}),
+                            amount: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Tax Total Income (₹)</label>
+                    <input
+                      type="number"
+                      onWheel={(e) => e.currentTarget.blur()}
+                      value={formData.taxPlanning?.totalIncome ?? ""}
+                      onChange={(e) =>
+                        handleFieldChange("taxPlanning", {
+                          ...(formData.taxPlanning || {}),
+                          totalIncome: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Section 80(C) (₹)</label>
+                    <input
+                      type="number"
+                      onWheel={(e) => e.currentTarget.blur()}
+                      value={formData.taxPlanning?.section80C ?? ""}
+                      onChange={(e) =>
+                        handleFieldChange("taxPlanning", {
+                          ...(formData.taxPlanning || {}),
+                          section80C: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Section 80(D) (₹)</label>
+                    <input
+                      type="number"
+                      onWheel={(e) => e.currentTarget.blur()}
+                      value={formData.taxPlanning?.section80D ?? ""}
+                      onChange={(e) =>
+                        handleFieldChange("taxPlanning", {
+                          ...(formData.taxPlanning || {}),
+                          section80D: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Taxable Income (₹)</label>
+                    <input
+                      type="number"
+                      onWheel={(e) => e.currentTarget.blur()}
+                      value={formData.taxPlanning?.taxableIncome ?? ""}
+                      onChange={(e) =>
+                        handleFieldChange("taxPlanning", {
+                          ...(formData.taxPlanning || {}),
+                          taxableIncome: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
                 </div>
 
                 <div className="sm:col-span-2 flex items-center gap-6 pt-2">

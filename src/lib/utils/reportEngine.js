@@ -197,24 +197,38 @@ export function generateClientReportData(submission) {
   // Formulas 11 & 12: Emergency Fund
   // Formula 11: Emergency Fund Requirement = Monthly Income * 6
   const requiredEmergencyFund = totalMonthlyIncome * 6;
-  const existingLiquidFunds = savingsAccount + (fdAmount > 0 ? fdAmount * 0.5 : 0);
+  const declaredEmergencyAmount = parseINR(d.emergencyFundDetails?.amount);
+  const existingLiquidFunds =
+    declaredEmergencyAmount > 0
+      ? declaredEmergencyAmount
+      : savingsAccount + (fdAmount > 0 ? fdAmount * 0.5 : 0);
   // Formula 12: Emergency Shortfall
   const emergencyShortfall = Math.max(0, requiredEmergencyFund - existingLiquidFunds);
 
   // Formulas 16 - 18: Insurance Requirements
   // Formula 17: Life Insurance Requirement = Annual Income * 20
   const requiredLifeInsurance = annualIncome * 20;
-  const currentLifeInsurance = parseINR(d.lifeInsuranceCover);
+  const currentLifeInsurance =
+    parseINR(d.lifeInsuranceCover) || parseINR(d.termInsuranceDetails?.sumAssured);
   // Formula 18: Health Insurance Requirement = Annual Income * 5
   const requiredHealthInsurance = annualIncome * 5;
-  const currentHealthInsurance = parseINR(d.healthInsuranceCover);
+  const currentHealthInsurance =
+    parseINR(d.healthInsuranceCover) || parseINR(d.healthInsuranceDetails?.familyCover);
 
   // Assumptions
   const inflationRate = 0.06; // 6%
   const retirementPeriodReturn = 0.09; // 9%
   const expectedReturn = 0.13; // 13%
   const annualSIPStepUpRate = 0.24; // 24%
-  const baseMonthlySIP = 5000;
+  // SIP Allocation: 25% of monthly income or available monthly surplus
+  const twentyFivePctIncome = Math.round(totalMonthlyIncome * 0.25);
+  const positiveSurplus = Math.max(0, Math.round(monthlySurplus));
+  const baseMonthlySIP =
+    twentyFivePctIncome > 0 && positiveSurplus > 0
+      ? Math.min(twentyFivePctIncome, positiveSurplus)
+      : twentyFivePctIncome > 0
+      ? twentyFivePctIncome
+      : positiveSurplus;
 
   // Formulas 19, 21, 23, 24, 25: Financial Goals Summary
   let goalsList = (d.goals || []).map((g) => {
@@ -399,6 +413,7 @@ export function generateClientReportData(submission) {
       age: clientAge,
       dob: clientDOB,
       pan,
+      nominee: d.nominee || "—",
       contact,
       email,
       location,
@@ -444,25 +459,36 @@ export function generateClientReportData(submission) {
         required: requiredEmergencyFund,
         available: existingLiquidFunds,
         shortfall: emergencyShortfall,
-        source: savingsAccount > 0 ? "Bank Savings & Liquid Assets" : "Liquid Fund",
+        source:
+          d.emergencyFundDetails?.source ||
+          (savingsAccount > 0 ? "Bank Savings & Liquid Assets" : "Liquid Fund"),
+        institution: d.emergencyFundDetails?.institution || "",
         remarks: emergencyShortfall === 0 ? "Available & Maintained" : `Shortfall of ${formatINR(emergencyShortfall)}`,
       },
       termInsurance: {
         required: requiredLifeInsurance,
         available: currentLifeInsurance,
-        insurer: "Recommended Life Insurer",
+        insurer: d.termInsuranceDetails?.servicedBy || "Recommended Life Insurer",
+        policyNo: d.termInsuranceDetails?.policyNo || "",
         remarks: currentLifeInsurance >= requiredLifeInsurance ? "Adequate Cover" : "Recommended: Additional cover required",
       },
       healthInsurance: {
         required: requiredHealthInsurance,
         available: currentHealthInsurance,
-        insurer: "Comprehensive Health Insurer",
+        insurer: d.healthInsuranceDetails?.companyName || "Comprehensive Health Insurer",
+        policyNo: d.healthInsuranceDetails?.policyNo || "",
         remarks: currentHealthInsurance >= requiredHealthInsurance ? "Adequate Cover" : "Top up required to match 5x annual income",
       },
       taxPlan: {
-        taxableIncome: formatINR(annualIncome),
+        taxableIncome:
+          parseINR(d.taxPlanning?.taxableIncome) > 0
+            ? formatINR(parseINR(d.taxPlanning.taxableIncome))
+            : formatINR(annualIncome),
         regime: "New Tax Regime (Recommended for lower tax slabs)",
-        deductions: "Standard Deduction ₹75,000 + 80CCD(2) Employer NPS",
+        deductions:
+          parseINR(d.taxPlanning?.section80C) > 0 || parseINR(d.taxPlanning?.section80D) > 0
+            ? `80(C): ${formatINR(parseINR(d.taxPlanning?.section80C))} | 80(D): ${formatINR(parseINR(d.taxPlanning?.section80D))}`
+            : "Standard Deduction ₹75,000 + 80CCD(2) Employer NPS",
         remarks: "Tax optimized structure recommended",
       },
     },
@@ -488,7 +514,9 @@ export function generateClientReportData(submission) {
       schedule: pensionPlan,
     },
     recommendations: {
-      summary: `Start a disciplined monthly SIP of ₹5,000 with an annual step-up of 24% to fund all your milestone goals and accumulate your target retirement corpus of ${formatINR(
+      summary: `Start a disciplined monthly SIP of ${formatINR(
+        baseMonthlySIP
+      )} with an annual step-up of 24% to fund all your milestone goals and accumulate your target retirement corpus of ${formatINR(
         retirementCorpus
       )}. Maintain an emergency fund of ${formatINR(
         requiredEmergencyFund
