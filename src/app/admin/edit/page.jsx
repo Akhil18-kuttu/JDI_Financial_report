@@ -25,7 +25,10 @@ import {
   RotateCcw,
   UserPlus,
   FileText,
+  Camera,
+  X,
 } from "lucide-react";
+import { processClientPhotoUpload } from "@/lib/utils/imageUpload";
 import {
   getSubmissionById,
   updateSubmissionData,
@@ -69,6 +72,8 @@ const blankClientData = {
   occupation: "",
   pan: "",
   nominee: "",
+  clientImage: "",
+  familyImage: "",
   address: "",
   city: "",
   state: "",
@@ -473,6 +478,30 @@ function AdminEditContent() {
               </select>
             </div>
 
+            {!submission.isNew && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!formData.fullName || formData.fullName.trim() === "") {
+                    alert("Please provide the Client Full Name in Section 1 (Personal) before viewing the report.");
+                    setActiveTab("personal");
+                    return;
+                  }
+                  const ok = updateSubmissionData(submissionId, formData, status);
+                  if (ok) {
+                    router.push(`/admin/report?id=${submissionId}`);
+                  } else {
+                    alert("Failed to save changes.");
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:py-2 bg-[#282940] hover:bg-[#1E1F33] text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Save &amp; View Report</span>
+                <span className="sm:hidden">Report</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleSave}
@@ -560,6 +589,53 @@ function AdminEditContent() {
                 1. Edit Personal Details
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2 flex items-center gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="w-16 h-16 rounded-xl overflow-hidden bg-white border border-slate-200 flex items-center justify-center shrink-0">
+                    {formData.clientImage ? (
+                      <img src={formData.clientImage} alt="Client" className="w-full h-full object-cover" />
+                    ) : (
+                      <User className="w-7 h-7 text-slate-300" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold text-slate-700">Personal Photo</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Shown on Page 3 (Client Profile) of the Financial Report</p>
+                    <div className="flex items-center gap-2 mt-2">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer">
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>{formData.clientImage ? "Change Photo" : "Upload Photo"}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            try {
+                              const dataUrl = await processClientPhotoUpload(file);
+                              handleFieldChange("clientImage", dataUrl);
+                            } catch (err) {
+                              alert(err.message);
+                            } finally {
+                              e.target.value = "";
+                            }
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                      {formData.clientImage && (
+                        <button
+                          type="button"
+                          onClick={() => handleFieldChange("clientImage", "")}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                          <span>Remove</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
                   <input
@@ -708,6 +784,54 @@ function AdminEditContent() {
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Member</span>
                 </button>
+              </div>
+
+              {/* Family / Group Portrait Upload */}
+              <div className="flex items-center gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="w-20 h-16 rounded-xl overflow-hidden bg-white border border-slate-200 flex items-center justify-center shrink-0">
+                  {formData.familyImage ? (
+                    <img src={formData.familyImage} alt="Family" className="w-full h-full object-cover" />
+                  ) : (
+                    <Users className="w-7 h-7 text-slate-300" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold text-slate-700">Family Photo</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Shown alongside Family Details on Page 3 of the Financial Report</p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer">
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>{formData.familyImage ? "Change Family Photo" : "Upload Family Photo"}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const dataUrl = await processClientPhotoUpload(file);
+                            handleFieldChange("familyImage", dataUrl);
+                          } catch (err) {
+                            alert(err.message);
+                          } finally {
+                            e.target.value = "";
+                          }
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                    {formData.familyImage && (
+                      <button
+                        type="button"
+                        onClick={() => handleFieldChange("familyImage", "")}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
 
               {formData.familyMembers?.length === 0 ? (

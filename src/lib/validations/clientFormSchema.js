@@ -175,6 +175,30 @@ export const personalInfoSchema = z.object({
       "Enter a valid 10-character PAN (e.g. ABCDE1234F)"
     ),
   nominee: sanitizedOptionalText(100, "Nominee name"),
+  clientImage: z
+    .union([z.string(), z.null(), z.undefined()])
+    .optional()
+    .default("")
+    .transform((val) => (typeof val === "string" ? val : ""))
+    .refine(
+      (val) =>
+        val === "" ||
+        (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(val) &&
+          val.length <= 1_500_000),
+      "Invalid image format or file too large"
+    ),
+  familyImage: z
+    .union([z.string(), z.null(), z.undefined()])
+    .optional()
+    .default("")
+    .transform((val) => (typeof val === "string" ? val : ""))
+    .refine(
+      (val) =>
+        val === "" ||
+        (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(val) &&
+          val.length <= 1_500_000),
+      "Invalid image format or file too large"
+    ),
 });
 
 /**

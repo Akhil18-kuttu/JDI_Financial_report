@@ -634,34 +634,42 @@ export default function AdminDashboardPage() {
 
       {/* Comprehensive Client Profile Drawer / Modal */}
       {selectedSubmission && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
-            {/* Modal Header */}
-            <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-white text-sm">
-                  JD
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#262A48]/50 backdrop-blur-xs">
+          <div className="bg-white shadow-2xl border border-[#D9DCE3] w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden rounded-lg tabular-nums">
+            {/* Modal Header — Matched to JDI Wealth Ink & Taupe Palette */}
+            <div className="px-5 py-4 bg-[#262A48] border-b-[3px] border-[#A58B74] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 bg-[#F4EFEA] border border-[#A58B74] flex items-center justify-center font-bold text-[#262A48] text-sm shrink-0 overflow-hidden">
+                  {selectedSubmission.data?.familyImage || selectedSubmission.data?.clientImage ? (
+                    <img
+                      src={selectedSubmission.data?.familyImage || selectedSubmission.data?.clientImage}
+                      alt={selectedSubmission.clientName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span>{(selectedSubmission.clientName || "JD").slice(0, 2).toUpperCase()}</span>
+                  )}
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs text-blue-300 font-bold">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A58B74]">
                       {selectedSubmission.submissionId}
                     </span>
-                    <span className="text-xs text-slate-400">•</span>
-                    <span className="text-xs font-semibold text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded">
+                    <span className="text-white/30">·</span>
+                    <span className="text-[10.5px] font-semibold bg-white/10 text-white px-2 py-0.5 border border-white/15">
                       {selectedSubmission.status}
                     </span>
                   </div>
-                  <h3 className="text-base font-bold text-white">
+                  <h3 className="text-lg font-bold text-white truncate leading-tight mt-0.5">
                     {selectedSubmission.clientName}
                   </h3>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 flex-wrap">
                 <a
                   href={`/admin/report?id=${selectedSubmission.submissionId}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-lg transition-colors shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#234A9B] hover:bg-[#1D3E84] text-white font-semibold text-xs rounded transition-colors"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>Generate Report</span>
@@ -670,16 +678,16 @@ export default function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setShareTargetSubmission(selectedSubmission)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg transition-colors shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#2F7D4F] hover:bg-[#25663F] text-white font-semibold text-xs rounded transition-colors cursor-pointer"
                   title="Share Report via WhatsApp or Email"
                 >
                   <Share2 className="w-3.5 h-3.5" />
-                  <span>Share Report</span>
+                  <span>Share</span>
                 </button>
 
                 <a
                   href={`/admin/edit?id=${selectedSubmission.submissionId}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs rounded-lg transition-colors shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#A58B74] hover:bg-[#8F7660] text-white font-semibold text-xs rounded transition-colors"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>Edit Data</span>
@@ -690,7 +698,7 @@ export default function AdminDashboardPage() {
                   onChange={(e) =>
                     handleStatusChange(selectedSubmission.submissionId, e.target.value)
                   }
-                  className="bg-slate-800 text-white text-xs border border-slate-700 rounded-lg px-2.5 py-1 focus:outline-none"
+                  className="bg-[#1C1F36] text-white text-xs font-semibold border border-white/20 rounded px-2.5 py-1.5 focus:outline-none focus:border-[#A58B74] cursor-pointer"
                 >
                   {Object.values(SUBMISSION_STATUSES).map((st) => (
                     <option key={st} value={st}>
@@ -702,16 +710,17 @@ export default function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedSubmission(null)}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+                  className="p-1.5 text-slate-300 hover:text-white rounded hover:bg-white/10 transition-colors cursor-pointer"
+                  aria-label="Close Profile"
                 >
-                  <X className="w-5 h-5" />
+                  {/* <X className="w-4 h-4" /> */}
                 </button>
               </div>
             </div>
 
             {/* Modal Scrollable Body */}
-            <div className="p-5 overflow-y-auto space-y-5 text-xs text-slate-700">
-              {/* Summary KPIs */}
+            <div className="p-6 overflow-y-auto space-y-6 text-xs text-[#2B2F40]">
+              {/* Summary KPIs — Aligned 4-Col Strip */}
               {(() => {
                 const d = selectedSubmission.data || {};
                 const inc = calculateTotalMonthlyIncome(d.incomes);
@@ -722,205 +731,344 @@ export default function AdminDashboardPage() {
                 const nw = calculateNetWorth(ast, liab);
 
                 return (
-                  <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-y border-[#D9DCE3] py-3.5 bg-[#F4EFEA]/50 px-4">
                     <div>
-                      <span className="text-[11px] text-slate-500 block">Monthly Income</span>
-                      <span className="text-sm font-bold text-slate-900">{formatINR(inc)}</span>
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5F6476] block">
+                        Monthly Income
+                      </span>
+                      <span className="text-base font-bold text-[#262A48] mt-0.5 block">
+                        {formatINR(inc)}
+                      </span>
                     </div>
                     <div>
-                      <span className="text-[11px] text-slate-500 block">Monthly Expenses</span>
-                      <span className="text-sm font-bold text-slate-900">{formatINR(exp)}</span>
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5F6476] block">
+                        Monthly Expenses
+                      </span>
+                      <span className="text-base font-bold text-[#262A48] mt-0.5 block">
+                        {formatINR(exp)}
+                      </span>
                     </div>
                     <div>
-                      <span className="text-[11px] text-slate-500 block">Monthly Surplus</span>
-                      <span className="text-sm font-bold text-emerald-600">{formatINR(sur)}</span>
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5F6476] block">
+                        Monthly Surplus
+                      </span>
+                      <span
+                        className={`text-base font-bold mt-0.5 block ${
+                          sur >= 0 ? "text-[#2F7D4F]" : "text-[#B0382E]"
+                        }`}
+                      >
+                        {sur < 0 ? `−${formatINR(Math.abs(sur))}` : formatINR(sur)}
+                      </span>
                     </div>
                     <div>
-                      <span className="text-[11px] text-slate-500 block">Net Worth</span>
-                      <span className="text-sm font-bold text-blue-700">{formatINR(nw)}</span>
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5F6476] block">
+                        Net Worth
+                      </span>
+                      <span
+                        className={`text-base font-bold mt-0.5 block ${
+                          nw > 0 ? "text-[#262A48]" : "text-[#B0382E]"
+                        }`}
+                      >
+                        {nw < 0 ? `−${formatINR(Math.abs(nw))}` : formatINR(nw)}
+                      </span>
                     </div>
                   </div>
                 );
               })()}
 
-              {/* 1. Personal & Contact */}
-              <div className="border border-slate-200 rounded-xl p-4 space-y-2">
-                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                  Personal & Demographics
-                </h4>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {/* 1. Personal & Demographics */}
+              <div>
+                <div className="border-b border-[#262A48] pb-1.5 mb-3 flex items-baseline justify-between">
+                  <h4 className="text-xs font-bold text-[#262A48] uppercase tracking-wider">
+                    <span className="text-[#7B6350] mr-1.5">01</span> Personal &amp; Demographics
+                  </h4>
+                  <span className="text-[10px] text-[#5F6476]">Client details</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3">
                   <div>
-                    <span className="text-slate-400 block">DOB / Age:</span>
-                    <span className="font-medium text-slate-800">
-                      {selectedSubmission.data?.dob} ({selectedSubmission.data?.age} yrs)
+                    <span className="text-[10px] uppercase tracking-wider text-[#5F6476] block">
+                      Date of Birth / Age
+                    </span>
+                    <span className="font-semibold text-[#262A48] mt-0.5 block">
+                      {selectedSubmission.data?.dob ? formatDate(selectedSubmission.data.dob) : "Not provided"}{" "}
+                      {selectedSubmission.data?.age ? `(${selectedSubmission.data.age} yrs)` : ""}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Gender:</span>
-                    <span className="font-medium text-slate-800">{selectedSubmission.data?.gender}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block">Occupation:</span>
-                    <span className="font-medium text-slate-800">
-                      {selectedSubmission.data?.occupation}
+                    <span className="text-[10px] uppercase tracking-wider text-[#5F6476] block">
+                      Gender
+                    </span>
+                    <span className="font-semibold text-[#262A48] mt-0.5 block">
+                      {selectedSubmission.data?.gender || "Not provided"}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Location:</span>
-                    <span className="font-medium text-slate-800">
-                      {selectedSubmission.data?.city}, {selectedSubmission.data?.state}
+                    <span className="text-[10px] uppercase tracking-wider text-[#5F6476] block">
+                      Occupation
+                    </span>
+                    <span className="font-semibold text-[#262A48] mt-0.5 block">
+                      {selectedSubmission.data?.occupation || "Not provided"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider text-[#5F6476] block">
+                      PAN
+                    </span>
+                    <span className="font-semibold text-[#262A48] mt-0.5 block">
+                      {selectedSubmission.data?.pan || "Not provided"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider text-[#5F6476] block">
+                      Contact
+                    </span>
+                    <span className="font-semibold text-[#262A48] mt-0.5 block">
+                      {selectedSubmission.mobile ? `+91 ${selectedSubmission.mobile}` : "Not provided"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider text-[#5F6476] block">
+                      Email
+                    </span>
+                    <span className="font-semibold text-[#262A48] mt-0.5 block break-all">
+                      {selectedSubmission.email || "Not provided"}
+                    </span>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <span className="text-[10px] uppercase tracking-wider text-[#5F6476] block">
+                      Location
+                    </span>
+                    <span className="font-semibold text-[#262A48] mt-0.5 block">
+                      {[selectedSubmission.data?.city, selectedSubmission.data?.state]
+                        .filter(Boolean)
+                        .join(", ") ||
+                        selectedSubmission.data?.address ||
+                        "Not provided"}
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* 2. Family */}
-              <div className="border border-slate-200 rounded-xl p-4 space-y-2">
-                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                  Family Members ({selectedSubmission.data?.familyMembers?.length || 0})
-                </h4>
+              {/* 2. Family Members */}
+              <div>
+                <div className="border-b border-[#262A48] pb-1.5 mb-2.5 flex items-baseline justify-between">
+                  <h4 className="text-xs font-bold text-[#262A48] uppercase tracking-wider">
+                    <span className="text-[#7B6350] mr-1.5">02</span> Family Members (
+                    {selectedSubmission.data?.familyMembers?.length || 0})
+                  </h4>
+                  <span className="text-[10px] text-[#5F6476]">Household profile</span>
+                </div>
                 {selectedSubmission.data?.familyMembers?.length > 0 ? (
-                  <div className="divide-y divide-slate-100">
-                    {selectedSubmission.data.familyMembers.map((m, i) => (
-                      <div key={i} className="py-1.5 flex justify-between">
-                        <span className="font-medium text-slate-800">
-                          {m.name} ({m.relationship}, {m.age} yrs)
-                        </span>
-                        <span className="text-slate-500">
-                          {m.isDependent ? "Financial Dependent" : "Self-supporting"}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                  <table className="w-full border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-[#D9DCE3] text-[10px] uppercase tracking-wider text-[#5F6476]">
+                        <th className="py-1.5 text-left font-semibold">Member</th>
+                        <th className="py-1.5 text-left font-semibold">Relationship</th>
+                        <th className="py-1.5 text-right font-semibold">Age</th>
+                        <th className="py-1.5 text-right font-semibold">Dependency</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#D9DCE3]">
+                      {selectedSubmission.data.familyMembers.map((m, i) => (
+                        <tr key={i}>
+                          <td className="py-2 font-semibold text-[#262A48]">{m.name || "—"}</td>
+                          <td className="py-2 text-[#5F6476]">
+                            {(m.relationship || "Family member").replace(/^Child\s*\/\s*/i, "")}
+                          </td>
+                          <td className="py-2 text-right">{m.age ? `${m.age} yrs` : "Not provided"}</td>
+                          <td className="py-2 text-right text-[#5F6476]">
+                            {m.isDependent ? "Dependent" : "Self-supporting"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 ) : (
-                  <p className="text-slate-400 italic">No family members registered.</p>
+                  <p className="text-[#5F6476] italic">No family members registered.</p>
                 )}
               </div>
 
-              {/* 3. Incomes & Expenses */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="border border-slate-200 rounded-xl p-4 space-y-2">
-                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    Income Streams
+              {/* 3. Monthly Cash Flow (Income & Expenses) */}
+              <div>
+                <div className="border-b border-[#262A48] pb-1.5 mb-3 flex items-baseline justify-between">
+                  <h4 className="text-xs font-bold text-[#262A48] uppercase tracking-wider">
+                    <span className="text-[#7B6350] mr-1.5">03</span> Monthly Cash Flow
                   </h4>
-                  <div className="divide-y divide-slate-100">
-                    {selectedSubmission.data?.incomes?.map((inc, i) => (
-                      <div key={i} className="py-1.5 flex justify-between">
-                        <span>
-                          {inc.type} {inc.description ? `• ${inc.description}` : ""}
-                        </span>
-                        <strong className="text-slate-800">
-                          {formatINR(inc.amount)} ({inc.frequency})
-                        </strong>
-                      </div>
-                    ))}
-                  </div>
+                  <span className="text-[10px] text-[#5F6476]">Income &amp; outgo</span>
                 </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5F6476] mb-1.5">
+                      Income Streams
+                    </p>
+                    <div className="border-t border-[#D9DCE3] divide-y divide-[#D9DCE3]">
+                      {selectedSubmission.data?.incomes?.length > 0 ? (
+                        selectedSubmission.data.incomes.map((inc, i) => (
+                          <div key={i} className="py-1.5 flex justify-between gap-3">
+                            <span className="text-[#2B2F40]">
+                              {inc.type} {inc.description ? `· ${inc.description}` : ""}
+                            </span>
+                            <strong className="text-[#262A48] shrink-0">
+                              {formatINR(inc.amount)} ({inc.frequency})
+                            </strong>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="py-2 text-[#5F6476] italic">No income streams recorded.</p>
+                      )}
+                    </div>
+                  </div>
 
-                <div className="border border-slate-200 rounded-xl p-4 space-y-2">
-                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    Monthly Expenses
-                  </h4>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {Object.entries(selectedSubmission.data?.expenses || {}).map(([k, v]) => (
-                      <div key={k} className="p-1.5 bg-slate-50 rounded">
-                        <span className="capitalize text-slate-400 block text-[10px]">{k}</span>
-                        <span className="font-semibold text-slate-800">{formatINR(v || 0)}</span>
-                      </div>
-                    ))}
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5F6476] mb-1.5">
+                      Monthly Expenses
+                    </p>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-[#D9DCE3] pt-1.5">
+                      {Object.entries(selectedSubmission.data?.expenses || {}).map(([k, v]) => (
+                        <div key={k} className="flex items-center justify-between py-1 border-b border-[#D9DCE3]/60">
+                          <span className="capitalize text-[#5F6476]">{k}</span>
+                          <span className="font-semibold text-[#262A48]">{formatINR(v || 0)}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
 
               {/* 4. Assets & Liabilities */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="border border-slate-200 rounded-xl p-4 space-y-2">
-                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    Assets ({selectedSubmission.data?.assets?.length || 0})
+              <div>
+                <div className="border-b border-[#262A48] pb-1.5 mb-3 flex items-baseline justify-between">
+                  <h4 className="text-xs font-bold text-[#262A48] uppercase tracking-wider">
+                    <span className="text-[#7B6350] mr-1.5">04</span> Assets &amp; Liabilities
                   </h4>
-                  <div className="divide-y divide-slate-100">
-                    {selectedSubmission.data?.assets?.map((a, i) => (
-                      <div key={i} className="py-1.5 flex justify-between">
-                        <span>
-                          {a.institution} ({a.type})
-                        </span>
-                        <strong className="text-slate-800">{formatINR(a.currentValue)}</strong>
-                      </div>
-                    ))}
-                  </div>
+                  <span className="text-[10px] text-[#5F6476]">Balance sheet</span>
                 </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5F6476] mb-1.5">
+                      Assets ({selectedSubmission.data?.assets?.length || 0})
+                    </p>
+                    <div className="border-t border-[#D9DCE3] divide-y divide-[#D9DCE3]">
+                      {selectedSubmission.data?.assets?.length > 0 ? (
+                        selectedSubmission.data.assets.map((a, i) => (
+                          <div key={i} className="py-1.5 flex justify-between gap-3">
+                            <span className="text-[#2B2F40]">
+                              {a.type} {a.institution ? `· ${a.institution}` : ""}
+                            </span>
+                            <strong className="text-[#262A48] shrink-0">
+                              {formatINR(a.currentValue)}
+                            </strong>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="py-2 text-[#5F6476] italic">No assets recorded.</p>
+                      )}
+                    </div>
+                  </div>
 
-                <div className="border border-slate-200 rounded-xl p-4 space-y-2">
-                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    Loans & Debt ({selectedSubmission.data?.liabilities?.length || 0})
-                  </h4>
-                  <div className="divide-y divide-slate-100">
-                    {selectedSubmission.data?.liabilities?.map((l, i) => (
-                      <div key={i} className="py-1.5 flex justify-between">
-                        <span>
-                          {l.type} {l.lender ? `(${l.lender})` : ""}
-                        </span>
-                        <strong className="text-rose-600">
-                          {formatINR(l.outstandingAmount)} (EMI: {formatINR(l.emi)})
-                        </strong>
-                      </div>
-                    ))}
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5F6476] mb-1.5">
+                      Loans &amp; Debt ({selectedSubmission.data?.liabilities?.length || 0})
+                    </p>
+                    <div className="border-t border-[#D9DCE3] divide-y divide-[#D9DCE3]">
+                      {selectedSubmission.data?.liabilities?.length > 0 ? (
+                        selectedSubmission.data.liabilities.map((l, i) => (
+                          <div key={i} className="py-1.5 flex justify-between gap-3">
+                            <span className="text-[#2B2F40]">
+                              {l.type} {l.lender ? `· ${l.lender}` : ""}
+                            </span>
+                            <strong className="text-[#B0382E] shrink-0">
+                              {formatINR(l.outstandingAmount)} (EMI: {formatINR(l.emi)})
+                            </strong>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="py-2 text-[#5F6476] italic">No liabilities recorded.</p>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* 5. Financial Goals */}
-              <div className="border border-slate-200 rounded-xl p-4 space-y-2">
-                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                  Financial Goals ({selectedSubmission.data?.goals?.length || 0})
-                </h4>
+              {/* 5. Financial Goals (Sorted chronologically) */}
+              <div>
+                <div className="border-b border-[#262A48] pb-1.5 mb-2.5 flex items-baseline justify-between">
+                  <h4 className="text-xs font-bold text-[#262A48] uppercase tracking-wider">
+                    <span className="text-[#7B6350] mr-1.5">05</span> Financial Goals (
+                    {selectedSubmission.data?.goals?.length || 0})
+                  </h4>
+                  <span className="text-[10px] text-[#5F6476]">Sorted by target year</span>
+                </div>
                 {selectedSubmission.data?.goals?.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {selectedSubmission.data.goals.map((g, i) => (
-                      <div key={i} className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                        <div className="flex justify-between font-semibold text-slate-900">
-                          <span>{g.goalName}</span>
-                          <span className="text-blue-700">{g.targetYear}</span>
-                        </div>
-                        <div className="text-slate-500 mt-1">
-                          Today&apos;s Cost: <strong>{formatINR(g.currentCost)}</strong> • Beneficiary:{" "}
-                          {g.beneficiary}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <table className="w-full border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-[#D9DCE3] text-[10px] uppercase tracking-wider text-[#5F6476]">
+                        <th className="py-1.5 text-left font-semibold">Goal</th>
+                        <th className="py-1.5 text-left font-semibold">Beneficiary</th>
+                        <th className="py-1.5 text-right font-semibold">Target Year</th>
+                        <th className="py-1.5 text-right font-semibold">Cost Today</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#D9DCE3]">
+                      {[...selectedSubmission.data.goals]
+                        .sort((a, b) => Number(a.targetYear || 0) - Number(b.targetYear || 0))
+                        .map((g, i) => (
+                          <tr key={i}>
+                            <td className="py-2 font-semibold text-[#262A48]">{g.goalName}</td>
+                            <td className="py-2 text-[#5F6476]">{g.beneficiary || "Self"}</td>
+                            <td className="py-2 text-right font-semibold text-[#234A9B]">
+                              {g.targetYear}
+                            </td>
+                            <td className="py-2 text-right font-semibold text-[#262A48]">
+                              {formatINR(g.currentCost)}
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
                 ) : (
-                  <p className="text-slate-400 italic">No goals registered.</p>
+                  <p className="text-[#5F6476] italic">No goals registered.</p>
                 )}
               </div>
 
-              {/* 6. Retirement & Insurance */}
-              <div className="border border-slate-200 rounded-xl p-4 space-y-2">
-                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                  Retirement & Protection
-                </h4>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {/* 6. Retirement & Protection */}
+              <div>
+                <div className="border-b border-[#262A48] pb-1.5 mb-3 flex items-baseline justify-between">
+                  <h4 className="text-xs font-bold text-[#262A48] uppercase tracking-wider">
+                    <span className="text-[#7B6350] mr-1.5">06</span> Retirement &amp; Protection
+                  </h4>
+                  <span className="text-[10px] text-[#5F6476]">Long-term security</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div>
-                    <span className="text-slate-400 block">Target Retirement Age:</span>
-                    <span className="font-semibold text-slate-800">
+                    <span className="text-[10px] uppercase tracking-wider text-[#5F6476] block">
+                      Target Retirement Age
+                    </span>
+                    <span className="font-semibold text-[#262A48] mt-0.5 block">
                       {selectedSubmission.data?.retirementAge || 60} Years
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Desired Retirement Income:</span>
-                    <span className="font-semibold text-slate-800">
+                    <span className="text-[10px] uppercase tracking-wider text-[#5F6476] block">
+                      Desired Retirement Income
+                    </span>
+                    <span className="font-semibold text-[#262A48] mt-0.5 block">
                       {formatINR(selectedSubmission.data?.desiredMonthlyIncome)}/mo
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Term Life Cover:</span>
-                    <span className="font-semibold text-slate-800">
+                    <span className="text-[10px] uppercase tracking-wider text-[#5F6476] block">
+                      Term Life Cover
+                    </span>
+                    <span className="font-semibold text-[#262A48] mt-0.5 block">
                       {formatINR(selectedSubmission.data?.lifeInsuranceCover)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Health Insurance:</span>
-                    <span className="font-semibold text-slate-800">
+                    <span className="text-[10px] uppercase tracking-wider text-[#5F6476] block">
+                      Health Insurance
+                    </span>
+                    <span className="font-semibold text-[#262A48] mt-0.5 block">
                       {formatINR(selectedSubmission.data?.healthInsuranceCover)}
                     </span>
                   </div>
@@ -929,14 +1077,14 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
-              <span className="text-xs text-slate-500">
-                Submitted on {formatDate(selectedSubmission.submittedAt)}
+            <div className="px-5 py-3.5 border-t border-[#D9DCE3] bg-[#F4EFEA]/60 flex items-center justify-between">
+              <span className="text-xs text-[#5F6476]">
+                JDI Wealth · Submitted on {formatDate(selectedSubmission.submittedAt)}
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedSubmission(null)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-lg text-xs"
+                className="px-4 py-1.5 bg-[#262A48] hover:bg-[#1C1F36] text-white font-semibold rounded text-xs cursor-pointer transition-colors"
               >
                 Close Profile
               </button>

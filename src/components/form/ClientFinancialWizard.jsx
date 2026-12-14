@@ -49,6 +49,7 @@ const defaultValues = {
   state: "",
   pan: "",
   nominee: "",
+  clientImage: "",
 
   familyMembers: [],
 
@@ -253,6 +254,7 @@ function normalizeSubmissionPayload(data) {
     state: data.state,
     pan: data.pan || "",
     nominee: data.nominee || "",
+    clientImage: data.clientImage || "",
     familyMembers: (data.familyMembers || []).map((m, i) => ({
       id: m.id || `fam-${i + 1}`,
       name: m.name,

@@ -1,20 +1,133 @@
 /**
  * JDI Wealth Financial Report Engine
  * Implements the 38 Core Equations from the Specification
- * Generates exact report datasets for Client Financial Planning Reports
+ * Aligned with JDI_Report_Review_and_Fix_Guide.pdf:
+ * - Reconciled totals (Total = sum of displayed lines)
+ * - Expense-based emergency fund target (6x monthly expenses)
+ * - Old vs New Tax Regime comparison
+ * - Single consistent assumptions object (12% return, 6% inflation, 9% retirement return, 10% step-up)
+ * - Unified metric status thresholds
  */
 
-import { formatINR, parseINR, formatDate } from "./formatters";
-import {
-  calculateTotalMonthlyIncome,
-  calculateTotalMonthlyExpenses,
-  calculateSurplus,
-  calculateTotalAssets,
-  calculateTotalLiabilities,
-  calculateNetWorth,
-  calculateFutureGoalCost,
-  calculateRequiredMonthlySIP,
-} from "./calculations";
+import { formatINR, parseINR, formatDate, calculateAgeFromDOB } from "./formatters";
+import { calculateNetWorth } from "./calculations";
+
+/**
+ * Unified status evaluator (one threshold table across all pages)
+ * @param {string} metricKey
+ * @param {number} value
+ * @returns {"On track" | "Needs attention" | "Action needed"}
+ */
+export function evaluateMetricStatus(metricKey, value) {
+  switch (metricKey) {
+    case "householdRatio": // <= 40% On track, 40-50% Needs attention, >50% Action needed
+      if (value <= 0.4) return "On track";
+      if (value <= 0.5) return "Needs attention";
+      return "Action needed";
+    case "savingsRatio": // >= 25% On track, 15-25% Needs attention, <15% Action needed
+      if (value >= 0.25) return "On track";
+      if (value >= 0.15) return "Needs attention";
+      return "Action needed";
+    case "emiRatio": // <= 30% On track, 30-40% Needs attention, >40% Action needed
+      if (value <= 0.3) return "On track";
+      if (value <= 0.4) return "Needs attention";
+      return "Action needed";
+    case "monthlySurplus": // >= 0 On track, <0 Action needed
+      return value >= 0 ? "On track" : "Action needed";
+    case "debtToAsset": // <= 50% On track, 50-75% Needs attention, >75% Action needed
+      if (value <= 0.5) return "On track";
+      if (value <= 0.75) return "Needs attention";
+      return "Action needed";
+    case "netWorthRatio": // > 10% On track, 0-10% Needs attention, <= 0 Action needed
+      if (value > 0.1) return "On track";
+      if (value > 0) return "Needs attention";
+      return "Action needed";
+    case "emergencyMonths": // >= 6 On track, 3-6 Needs attention, < 3 Action needed
+      if (value >= 6) return "On track";
+      if (value >= 3) return "Needs attention";
+      return "Action needed";
+    case "coverageRatio": // >= 100% On track, 75-100% Needs attention, < 75% Action needed
+      if (value >= 1) return "On track";
+      if (value >= 0.75) return "Needs attention";
+      return "Action needed";
+    default:
+      return "Needs attention";
+  }
+}
+
+function cleanRelationshipLabel(rel) {
+  if (!rel) return "Family member";
+  return String(rel)
+    .replace(/^Child\s*\/\s*/i, "")
+    .trim();
+}
+
+function computeNewRegimeTax(grossIncome) {
+  const stdDed = 75000;
+  const taxable = Math.max(0, grossIncome - stdDed);
+  if (taxable <= 1200000) {
+    return { taxable, deductions: stdDed, tax: 0, deductionText: "Standard Deduction ₹75,000" };
+  }
+  const slabs = [
+    [400000, 0],
+    [400000, 0.05],
+    [400000, 0.1],
+    [400000, 0.15],
+    [400000, 0.2],
+    [400000, 0.25],
+    [Infinity, 0.3],
+  ];
+  let rem = taxable;
+  let baseTax = 0;
+  for (const [cap, rate] of slabs) {
+    if (rem <= 0) break;
+    const chunk = Math.min(rem, cap);
+    baseTax += chunk * rate;
+    rem -= chunk;
+  }
+  const totalTax = Math.round(baseTax * 1.04);
+  return {
+    taxable,
+    deductions: stdDed,
+    tax: totalTax,
+    deductionText: "Standard Deduction ₹75,000 (80C/80D not applicable)",
+  };
+}
+
+function computeOldRegimeTax(grossIncome, sec80C, sec80D) {
+  const stdDed = 50000;
+  const totalDed = stdDed + sec80C + sec80D;
+  const taxable = Math.max(0, grossIncome - totalDed);
+  if (taxable <= 500000) {
+    return {
+      taxable,
+      deductions: totalDed,
+      tax: 0,
+      deductionText: `Standard ₹50,000 + 80(C) ${formatINR(sec80C)} + 80(D) ${formatINR(sec80D)}`,
+    };
+  }
+  const slabs = [
+    [250000, 0],
+    [250000, 0.05],
+    [500000, 0.2],
+    [Infinity, 0.3],
+  ];
+  let rem = taxable;
+  let baseTax = 0;
+  for (const [cap, rate] of slabs) {
+    if (rem <= 0) break;
+    const chunk = Math.min(rem, cap);
+    baseTax += chunk * rate;
+    rem -= chunk;
+  }
+  const totalTax = Math.round(baseTax * 1.04);
+  return {
+    taxable,
+    deductions: totalDed,
+    tax: totalTax,
+    deductionText: `Standard ₹50,000 + 80(C) ${formatINR(sec80C)} + 80(D) ${formatINR(sec80D)}`,
+  };
+}
 
 /**
  * Generates the full mathematical report data model from raw submission data
@@ -26,51 +139,55 @@ export function generateClientReportData(submission) {
   const currentYear = new Date().getFullYear();
 
   // 1. Client & Family Profile
-  const clientAge = Number(d.age || 37);
-  const clientDOB = d.dob || "";
+  const rawDOB = d.dob || "";
+  const derivedAge = rawDOB ? calculateAgeFromDOB(rawDOB) : null;
+  const clientAge = Number(d.age || derivedAge || 37);
+  const clientDOB = rawDOB ? formatDate(rawDOB) : "Not provided";
   const clientName = d.fullName || submission?.clientName || "Valued Client";
-  const contact = d.mobile ? `+91 ${d.mobile}` : "";
-  const email = d.email || "";
-  const location = d.city ? `${d.city}, ${d.state}` : d.city || "Trivandrum";
-  const pan = d.pan || "—";
-  const reportDate = formatDate(submission?.submittedAt || new Date());
+  const contact = d.mobile ? `+91 ${d.mobile}` : "Not provided";
+  const email = d.email || "Not provided";
+  const location = [d.city, d.state].filter(Boolean).join(", ") || d.address || "Not provided";
+  const pan = d.pan || "";
+  const reportDate = formatDate(submission?.lastModifiedByAdmin || submission?.submittedAt || new Date());
 
   // Family profile table: Include client as Row 1, followed by family members
-  const familyProfile = [];
-  familyProfile.push({
-    no: 1,
-    name: clientName,
-    age: clientAge,
-    dob: clientDOB,
-    occupation: d.occupation || "Professional",
-    relationship: "Self",
-  });
+  const familyProfile = [
+    {
+      no: 1,
+      name: clientName,
+      age: clientAge,
+      dob: clientDOB,
+      occupation: d.occupation || "Professional",
+      relationship: "Primary client",
+    },
+  ];
 
   (d.familyMembers || []).forEach((m, idx) => {
+    const memberDOB = m.dob ? formatDate(m.dob) : "Not provided";
+    const memberAge =
+      m.age !== undefined && m.age !== ""
+        ? m.age
+        : m.dob
+        ? calculateAgeFromDOB(m.dob) ?? "Not provided"
+        : "Not provided";
     familyProfile.push({
       no: idx + 2,
       name: m.name || `Family Member ${idx + 1}`,
-      age: m.age || "—",
-      dob: m.dob || "—",
-      occupation: m.occupation || (Number(m.age) < 20 ? "Student" : "Homemaker"),
-      relationship: m.relationship || "Dependent",
+      age: memberAge,
+      dob: memberDOB,
+      occupation: m.occupation || (Number(memberAge) < 20 ? "Student" : "Homemaker"),
+      relationship: cleanRelationshipLabel(m.relationship),
     });
   });
 
-  // 2. Monthly Income & Expenditure (Formulas 1 to 5)
-  // Formula 2: Total Monthly Income
-  const totalMonthlyIncome = calculateTotalMonthlyIncome(d.incomes);
-  // Formula 1: Annual Income
-  const annualIncome = totalMonthlyIncome * 12;
-
-  // Breakdown of income sources
+  // 2. Monthly Income & Expenditure (Reconciled: Total = sum of lines)
   let salaryBusiness = 0;
   let rentalIncome = 0;
   let otherIncome = 0;
 
   (d.incomes || []).forEach((inc) => {
     const amt = parseINR(inc.amount);
-    const m = inc.frequency === "annual" ? amt / 12 : amt;
+    const m = Math.round(inc.frequency === "annual" ? amt / 12 : amt);
     const type = (inc.type || "").toLowerCase();
     if (type.includes("salary") || type.includes("business") || type.includes("professional")) {
       salaryBusiness += m;
@@ -81,25 +198,27 @@ export function generateClientReportData(submission) {
     }
   });
 
-  if (salaryBusiness === 0 && rentalIncome === 0 && otherIncome === 0 && totalMonthlyIncome > 0) {
-    salaryBusiness = totalMonthlyIncome;
-  }
+  const totalMonthlyIncome = salaryBusiness + rentalIncome + otherIncome;
+  const annualIncome = totalMonthlyIncome * 12;
 
-  // Formula 3: Total Monthly Expenses
   const exp = d.expenses || {};
-  const loanEMI = parseINR(exp.loanEMI);
-  const monthlySavings = parseINR(exp.insurance) + parseINR(exp.other) * 0.3; // or portion of surplus
   const householdExpense =
     parseINR(exp.household) +
     parseINR(exp.education) +
     parseINR(exp.medical) +
     parseINR(exp.rent) +
     parseINR(exp.travel);
+  const investmentsMonthlySIP = (d.investments || []).reduce(
+    (sum, inv) => sum + parseINR(inv.monthlySIP),
+    0
+  );
+  const monthlySavings = investmentsMonthlySIP + parseINR(exp.insurance);
+  const loanEMI = parseINR(exp.loanEMI);
+  const otherExpenses = parseINR(exp.other);
 
-  const totalMonthlyExpenses = calculateTotalMonthlyExpenses(d.expenses);
-  // Formula 4: Monthly Surplus = Total Monthly Income - Total Monthly Expenses
-  const monthlySurplus = calculateSurplus(totalMonthlyIncome, totalMonthlyExpenses);
-  // Formula 5: Annual Surplus = Monthly Surplus * 12
+  // Exact sum of displayed expense lines
+  const totalMonthlyExpenses = householdExpense + monthlySavings + loanEMI + otherExpenses;
+  const monthlySurplus = totalMonthlyIncome - totalMonthlyExpenses;
   const annualSurplus = monthlySurplus * 12;
 
   // Check if client has a housing loan
@@ -109,35 +228,29 @@ export function generateClientReportData(submission) {
       (l) => (l.type || "").toLowerCase().includes("home") || (l.type || "").toLowerCase().includes("housing")
     );
 
-  // Formulas 6 - 10: Recommended Monthly Income Distribution
-  // Formula 6: Expense Allocation = Monthly Income * 40%
+  // Recommended Monthly Income Distribution
   const recExpense = Math.round(totalMonthlyIncome * 0.4);
-  // Formula 7 & 10: Investment Allocation
   const recInvestmentPct = hasHousingLoan ? 0.25 : 0.55;
   const recInvestment = Math.round(totalMonthlyIncome * recInvestmentPct);
-  // Formula 8: Housing Loan Allocation = Monthly Income * 30% (or 0% if no housing loan)
   const recHousingLoan = hasHousingLoan ? Math.round(totalMonthlyIncome * 0.3) : 0;
-  // Formula 9: Emergency Fund Allocation = Monthly Income * 5%
   const recEmergencyFund = Math.round(totalMonthlyIncome * 0.05);
 
   const distribution = [
-    { label: "Monthly Expense", pct: "40%", amount: recExpense, color: "#2563eb" },
+    { label: "Monthly Expense", pct: "40%", amount: recExpense },
     {
       label: "Investment for Goals",
       pct: hasHousingLoan ? "25%" : "55%",
       amount: recInvestment,
-      color: "#059669",
     },
     {
-      label: "Housing loan EMI*",
+      label: "Housing Loan EMI*",
       pct: hasHousingLoan ? "30%" : "0%",
       amount: recHousingLoan,
-      color: "#ea580c",
     },
-    { label: "Emergency Fund", pct: "5%", amount: recEmergencyFund, color: "#7c3aed" },
+    { label: "Emergency Fund", pct: "5%", amount: recEmergencyFund },
   ];
 
-  // Formulas 13, 14, 15: Assets, Liabilities & Net Worth
+  // 3. Assets, Liabilities & Net Worth (Reconciled: Total = sum of lines)
   let savingsAccount = 0;
   let fdAmount = 0;
   let ppfAmount = 0;
@@ -163,7 +276,8 @@ export function generateClientReportData(submission) {
     }
   });
 
-  const totalAssets = calculateTotalAssets(d.assets);
+  const totalAssets =
+    savingsAccount + fdAmount + ppfAmount + realEstate + mutualFundAmount + otherAssets;
 
   let housingLoanAmount = 0;
   let carLoanAmount = 0;
@@ -190,67 +304,83 @@ export function generateClientReportData(submission) {
     }
   });
 
-  const totalLiabilities = calculateTotalLiabilities(d.liabilities);
-  // Formula 15: Net Worth = Total Assets - Total Liabilities
+  const totalLiabilities =
+    housingLoanAmount +
+    carLoanAmount +
+    creditCardAmount +
+    goldLoanAmount +
+    personalLoanAmount +
+    otherLoanAmount;
   const netWorth = calculateNetWorth(totalAssets, totalLiabilities);
 
-  // Formulas 11 & 12: Emergency Fund
-  // Formula 11: Emergency Fund Requirement = Monthly Income * 6
-  const requiredEmergencyFund = totalMonthlyIncome * 6;
+  // 4. Emergency Fund (Built consistently on 6 months of EXPENSES)
+  const expenseBasis = totalMonthlyExpenses > 0 ? totalMonthlyExpenses : totalMonthlyIncome;
+  const requiredEmergencyFund = expenseBasis * 6;
   const declaredEmergencyAmount = parseINR(d.emergencyFundDetails?.amount);
   const existingLiquidFunds =
     declaredEmergencyAmount > 0
       ? declaredEmergencyAmount
-      : savingsAccount + (fdAmount > 0 ? fdAmount * 0.5 : 0);
-  // Formula 12: Emergency Shortfall
+      : savingsAccount + (fdAmount > 0 ? Math.round(fdAmount * 0.5) : 0);
   const emergencyShortfall = Math.max(0, requiredEmergencyFund - existingLiquidFunds);
+  const emergencyMonths =
+    expenseBasis > 0 ? Number((existingLiquidFunds / expenseBasis).toFixed(1)) : 0;
 
-  // Formulas 16 - 18: Insurance Requirements
-  // Formula 17: Life Insurance Requirement = Annual Income * 20
+  // 5. Insurance Requirements
   const requiredLifeInsurance = annualIncome * 20;
   const currentLifeInsurance =
     parseINR(d.lifeInsuranceCover) || parseINR(d.termInsuranceDetails?.sumAssured);
-  // Formula 18: Health Insurance Requirement = Annual Income * 5
   const requiredHealthInsurance = annualIncome * 5;
   const currentHealthInsurance =
     parseINR(d.healthInsuranceCover) || parseINR(d.healthInsuranceDetails?.familyCover);
 
-  // Assumptions
-  const inflationRate = 0.06; // 6%
-  const retirementPeriodReturn = 0.09; // 9%
-  const expectedReturn = 0.13; // 13%
-  const annualSIPStepUpRate = 0.24; // 24%
-  // SIP Allocation: 25% of monthly income or available monthly surplus
-  const twentyFivePctIncome = Math.round(totalMonthlyIncome * 0.25);
-  const positiveSurplus = Math.max(0, Math.round(monthlySurplus));
-  const baseMonthlySIP =
-    twentyFivePctIncome > 0 && positiveSurplus > 0
-      ? Math.min(twentyFivePctIncome, positiveSurplus)
-      : twentyFivePctIncome > 0
-      ? twentyFivePctIncome
-      : positiveSurplus;
+  // 6. Tax Comparison (Old vs New Regime)
+  const taxGrossIncome =
+    parseINR(d.taxPlanning?.totalIncome) > 0 ? parseINR(d.taxPlanning.totalIncome) : annualIncome;
+  const sec80C = Math.min(150000, parseINR(d.taxPlanning?.section80C));
+  const sec80D = Math.min(75000, parseINR(d.taxPlanning?.section80D));
+  const newRegime = computeNewRegimeTax(taxGrossIncome);
+  const oldRegime = computeOldRegimeTax(taxGrossIncome, sec80C, sec80D);
+  const recommendedRegime =
+    newRegime.tax <= oldRegime.tax ? "New Tax Regime" : "Old Tax Regime";
+  const chosenTaxDetails = newRegime.tax <= oldRegime.tax ? newRegime : oldRegime;
+  const taxSavings = Math.abs(oldRegime.tax - newRegime.tax);
 
-  // Formulas 19, 21, 23, 24, 25: Financial Goals Summary
+  // 7. Single Consistent Assumptions Object
+  const inflationRate = 0.06; // 6%
+  const expectedReturn = 0.12; // 12% (used for goals, lumpsums, SIPs, roadmap)
+  const retirementPeriodReturn = 0.09; // 9% (used consistently for retirement & pension)
+  const pensionInflationRate = 0.06; // 6% (matches inflation assumption)
+  const annualSIPStepUpRate = 0.10; // 10% (realistic & affordable step-up)
+  const retirementAge = Math.max(clientAge + 1, Number(d.retirementAge || 60));
+  const retirementYears = Math.max(1, retirementAge - clientAge);
+  const retirementYr = currentYear + retirementYears;
+
+  // Affordable starting SIP: min of 25% income or positive surplus + existing savings, or fallback
+  const twentyFivePctIncome = Math.round(totalMonthlyIncome * 0.25);
+  const affordableCapacity = Math.max(0, Math.round(monthlySurplus + monthlySavings));
+  const baseMonthlySIP =
+    twentyFivePctIncome > 0 && affordableCapacity > 0
+      ? Math.min(twentyFivePctIncome, affordableCapacity)
+      : affordableCapacity > 0
+      ? affordableCapacity
+      : twentyFivePctIncome;
+
+  // 8. Financial Goals Summary (sorted chronologically by year)
   let goalsList = (d.goals || []).map((g) => {
     const targetYr = Number(g.targetYear || currentYear + 5);
-    // Formula 36: Goal Years Remaining
     const tenure = Math.max(1, targetYr - currentYear);
     const curCost = parseINR(g.currentCost || 1000000);
-    const inf = (parseFloat(g.inflationRate) || 6) / 100;
-    const ret = (parseFloat(g.expectedReturn) || 13) / 100;
+    const inf = (parseFloat(g.inflationRate) || inflationRate * 100) / 100;
+    const ret = (parseFloat(g.expectedReturn) || expectedReturn * 100) / 100;
 
-    // Formula 19: Future Goal Cost = Cur Cost * (1 + inf)^tenure
     const target = Math.round(curCost * Math.pow(1 + inf, tenure));
-
-    // Formula 23: Required Lump Sum PV = FV / (1 + ret)^tenure
     const lumpsum = Math.round(target / Math.pow(1 + ret, tenure));
 
-    // Formula 25: Required Monthly SIP
     const monthlyRate = ret / 12;
     const months = tenure * 12;
     const sipFactor = ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate) * (1 + monthlyRate);
     const sip = Math.round(target / sipFactor);
-    const yearly = Math.round(sip * 11.3); // Annualized equivalent factor
+    const yearly = sip * 12;
 
     return {
       goal: g.goalName || g.category || "Goal",
@@ -264,136 +394,134 @@ export function generateClientReportData(submission) {
     };
   });
 
-  // If user has not added specific goals, generate standard milestones matching the sample
   if (goalsList.length === 0) {
-    const retirementYr = currentYear + (Number(d.retirementAge || 60) - clientAge);
+    const desiredMonthlyRet =
+      parseINR(d.desiredMonthlyIncome) > 0 ? parseINR(d.desiredMonthlyIncome) : 50000;
+    const retMonthlyExpAtRet = desiredMonthlyRet * Math.pow(1 + inflationRate, retirementYears);
+    const retCorpusTarget = Math.round(retMonthlyExpAtRet * 12 * 18);
+
+    const calcGoal = (name, yrs, costToday) => {
+      const target = Math.round(costToday * Math.pow(1 + inflationRate, yrs));
+      const lumpsum = Math.round(target / Math.pow(1 + expectedReturn, yrs));
+      const mr = expectedReturn / 12;
+      const m = yrs * 12;
+      const sip = Math.round(target / (((Math.pow(1 + mr, m) - 1) / mr) * (1 + mr)));
+      return {
+        goal: name,
+        year: currentYear + yrs,
+        tenure: yrs,
+        curCost: costToday,
+        target,
+        lumpsum,
+        yearly: sip * 12,
+        sip,
+      };
+    };
+
+    const retLumpsum = Math.round(retCorpusTarget / Math.pow(1 + expectedReturn, retirementYears));
+    const mrRet = expectedReturn / 12;
+    const mRet = retirementYears * 12;
+    const retSip = Math.round(
+      retCorpusTarget / (((Math.pow(1 + mrRet, mRet) - 1) / mrRet) * (1 + mrRet))
+    );
+
     goalsList = [
-      {
-        goal: "Child-1 Graduation",
-        year: currentYear + 1,
-        tenure: 1,
-        curCost: 1000000,
-        target: Math.round(1000000 * Math.pow(1.06, 1)),
-        lumpsum: Math.round((1000000 * Math.pow(1.06, 1)) / 1.13),
-        yearly: Math.round((1000000 * Math.pow(1.06, 1)) / 1.13),
-        sip: 82624,
-      },
-      {
-        goal: "Child-2 Graduation",
-        year: currentYear + 9,
-        tenure: 9,
-        curCost: 1500000,
-        target: Math.round(1500000 * Math.pow(1.06, 9)),
-        lumpsum: Math.round((1500000 * Math.pow(1.06, 9)) / Math.pow(1.13, 9)),
-        yearly: 145480,
-        sip: 12814,
-      },
-      {
-        goal: "Child-2 Post Graduation",
-        year: currentYear + 13,
-        tenure: 13,
-        curCost: 1000000,
-        target: Math.round(1000000 * Math.pow(1.06, 13)),
-        lumpsum: Math.round((1000000 * Math.pow(1.06, 13)) / Math.pow(1.13, 13)),
-        yearly: 62950,
-        sip: 5545,
-      },
-      {
-        goal: "Child-2 Marriage",
-        year: currentYear + 15,
-        tenure: 15,
-        curCost: 1500000,
-        target: Math.round(1500000 * Math.pow(1.06, 15)),
-        lumpsum: Math.round((1500000 * Math.pow(1.06, 15)) / Math.pow(1.13, 15)),
-        yearly: 78710,
-        sip: 6933,
-      },
+      calcGoal("Child-1 Graduation", 1, 1000000),
+      calcGoal("Child-2 Graduation", 9, 1500000),
+      calcGoal("Child-2 Post Graduation", 13, 1000000),
+      calcGoal("Child-2 Marriage", 15, 1500000),
       {
         goal: "Retirement Corpus",
         year: retirementYr,
-        tenure: Math.max(1, retirementYr - currentYear),
-        curCost: parseINR(d.desiredMonthlyIncome) > 0 ? parseINR(d.desiredMonthlyIncome) : 50000,
-        target: 27610064,
-        lumpsum: 3059535,
-        yearly: 395847,
-        sip: 34866,
+        tenure: retirementYears,
+        curCost: desiredMonthlyRet,
+        target: retCorpusTarget,
+        lumpsum: retLumpsum,
+        yearly: retSip * 12,
+        sip: retSip,
       },
     ];
   }
 
-  // Goals totals
-  const totalCurCost = goalsList.reduce((acc, g) => acc + g.curCost, 0);
+  // Sort goals chronologically
+  goalsList.sort((a, b) => a.year - b.year);
+
   const totalTargetCost = goalsList.reduce((acc, g) => acc + g.target, 0);
+  const totalGoalSIP = goalsList.reduce((acc, g) => acc + g.sip, 0);
+  const retirementGoal = goalsList.find((g) => g.goal.toLowerCase().includes("retirement"));
+  const retirementCorpus =
+    retirementGoal?.target ||
+    Math.round(
+      (parseINR(d.desiredMonthlyIncome) || 50000) *
+        Math.pow(1 + inflationRate, retirementYears) *
+        12 *
+        18
+    );
 
-  // Retirement target corpus from goals or calculation
-  const retirementGoal = goalsList.find(
-    (g) => g.goal.toLowerCase().includes("retirement")
-  );
-  const retirementCorpus = retirementGoal?.target || 27610064;
-
-  // Formulas 26, 29, 30, 37: Future Cash Flow Statement Table
-  // Generates 19-year projection (Year 0 to 18) leading to retirement
+  // 9. Investment Roadmap (Ends at retirementYr, max 22 rows for clean A4 print)
   const cashFlowStatement = [];
-  let prevBal = 0;
-  const retirementAge = Number(d.retirementAge || 58);
-  const totalYears = Math.min(25, Math.max(15, retirementAge - clientAge + 1));
+  let prevBal = parseINR(d.currentRetirementSavings || 0);
+  const roadmapYears = Math.min(21, retirementYears);
 
-  for (let t = 0; t <= totalYears; t++) {
+  for (let t = 0; t <= roadmapYears; t++) {
     const yr = currentYear + t;
     const age = clientAge + t;
-    // Formula 26: Annual SIP Step-Up
     const sip = Math.round(baseMonthlySIP * Math.pow(1 + annualSIPStepUpRate, t));
     const annualContribution = sip * 12;
+    const projectedIncomeAtYear = totalMonthlyIncome * Math.pow(1 + 0.08, t);
+    const sipPctOfIncome =
+      projectedIncomeAtYear > 0 ? Math.round((sip / projectedIncomeAtYear) * 100) : 0;
 
-    // Investment Growth on opening balance
     const growth = Math.round(prevBal * expectedReturn);
-
-    // Any goal falling in this year
-    const matchingGoals = goalsList.filter((g) => g.year === yr && !g.goal.toLowerCase().includes("retirement"));
+    const matchingGoals = goalsList.filter(
+      (g) => g.year === yr && !g.goal.toLowerCase().includes("retirement")
+    );
     const withdraw = matchingGoals.reduce((sum, g) => sum + g.target, 0);
 
-    // Formulas 29 & 30: EOY Fund Goal & Balance
     const eoyFundGoal = prevBal + annualContribution + growth;
     const eoyFundBal = Math.max(0, eoyFundGoal - withdraw);
 
     cashFlowStatement.push({
       year: yr,
-      eoyFundGoal,
-      withdraw: withdraw > 0 ? withdraw : null,
-      eoyFundBal,
       age,
       tenure: t,
       sip,
+      sipPctOfIncome,
       totalCost: annualContribution,
+      eoyFundGoal,
+      withdraw: withdraw > 0 ? withdraw : null,
+      eoyFundBal,
     });
 
     prevBal = eoyFundBal;
   }
 
-  // Formulas 31 - 33: Pension Plan (Page 2)
-  // Generates 30-year pension phase (Ages 56 to 85)
+  // 10. 30-Year Retirement Pension Plan (Starts at retirementAge, uses 9% return & 6% inflation)
   const pensionPlan = [];
-  const startPensionAge = Math.max(clientAge + 1, retirementAge);
+  const startPensionAge = retirementAge;
+  const desiredMonthlyRet =
+    parseINR(d.desiredMonthlyIncome) > 0 ? parseINR(d.desiredMonthlyIncome) : 50000;
+  // Inflation-adjusted first monthly pension at retirement, capped to realistic ~5.5% withdrawal if corpus is smaller
+  const inflationAdjustedPension = Math.round(
+    desiredMonthlyRet * Math.pow(1 + inflationRate, Math.min(retirementYears, 20))
+  );
   const initialMonthlyPension =
-    parseINR(d.desiredMonthlyIncome) > 0 ? parseINR(d.desiredMonthlyIncome) * 1.5 : 150522;
-  const pensionInflationRate = 0.07; // 7%
-  const pensionReturnRate = 0.10; // 10%
+    retirementCorpus > 0
+      ? Math.min(inflationAdjustedPension, Math.round((retirementCorpus * 0.065) / 12))
+      : inflationAdjustedPension;
 
   let pensionCorpus = retirementCorpus;
   let cumPensionReceived = 0;
 
   for (let yearIdx = 1; yearIdx <= 30; yearIdx++) {
     const age = startPensionAge + yearIdx - 1;
-    // Formula 31: Next Pension = Current Pension * (1 + Pension Increase Rate)
     const monthlyPension = Math.round(
       initialMonthlyPension * Math.pow(1 + pensionInflationRate, yearIdx - 1)
     );
-    // Formula 32: Annual Pension = Monthly Pension * 12
     const annualPension = monthlyPension * 12;
     cumPensionReceived += annualPension;
 
-    // Formula 33: Pension-Year Closing Corpus
-    const growth = Math.round(pensionCorpus * pensionReturnRate);
+    const growth = Math.round(pensionCorpus * retirementPeriodReturn);
     const closingCorpus = Math.max(0, pensionCorpus + growth - annualPension);
 
     pensionPlan.push({
@@ -407,13 +535,23 @@ export function generateClientReportData(submission) {
     pensionCorpus = closingCorpus;
   }
 
+  const firstYearWithdrawalRate =
+    retirementCorpus > 0
+      ? Number((((initialMonthlyPension * 12) / retirementCorpus) * 100).toFixed(1))
+      : 0;
+
   return {
     clientProfile: {
       name: clientName,
       age: clientAge,
       dob: clientDOB,
+      gender: d.gender || "Not provided",
+      occupation: d.occupation || "Not provided",
+      address: d.address || "",
       pan,
-      nominee: d.nominee || "—",
+      nominee: d.nominee || "Not provided",
+      clientImage: d.clientImage || "",
+      familyImage: d.familyImage || "",
       contact,
       email,
       location,
@@ -429,6 +567,7 @@ export function generateClientReportData(submission) {
       householdExpense,
       monthlySavings,
       loanEMI,
+      otherExpenses,
       totalMonthlyExpenses,
       monthlySurplus,
       annualSurplus,
@@ -459,70 +598,85 @@ export function generateClientReportData(submission) {
         required: requiredEmergencyFund,
         available: existingLiquidFunds,
         shortfall: emergencyShortfall,
+        monthsCovered: emergencyMonths,
         source:
           d.emergencyFundDetails?.source ||
-          (savingsAccount > 0 ? "Bank Savings & Liquid Assets" : "Liquid Fund"),
+          (savingsAccount > 0 ? "Bank savings and liquid assets" : "Liquid fund"),
         institution: d.emergencyFundDetails?.institution || "",
-        remarks: emergencyShortfall === 0 ? "Available & Maintained" : `Shortfall of ${formatINR(emergencyShortfall)}`,
+        remarks:
+          emergencyShortfall === 0
+            ? `Target met (${emergencyMonths.toFixed(1)} months covered).`
+            : `${emergencyMonths.toFixed(1)} months covered against 6-month target.`,
       },
       termInsurance: {
         required: requiredLifeInsurance,
         available: currentLifeInsurance,
         insurer: d.termInsuranceDetails?.servicedBy || "Recommended Life Insurer",
         policyNo: d.termInsuranceDetails?.policyNo || "",
-        remarks: currentLifeInsurance >= requiredLifeInsurance ? "Adequate Cover" : "Recommended: Additional cover required",
+        remarks:
+          currentLifeInsurance >= requiredLifeInsurance
+            ? "Adequate cover in place."
+            : "Additional term cover recommended.",
       },
       healthInsurance: {
         required: requiredHealthInsurance,
         available: currentHealthInsurance,
         insurer: d.healthInsuranceDetails?.companyName || "Comprehensive Health Insurer",
         policyNo: d.healthInsuranceDetails?.policyNo || "",
-        remarks: currentHealthInsurance >= requiredHealthInsurance ? "Adequate Cover" : "Top up required to match 5x annual income",
+        remarks:
+          currentHealthInsurance >= requiredHealthInsurance
+            ? "Adequate cover in place."
+            : "Top-up cover recommended to reach target.",
       },
       taxPlan: {
-        taxableIncome:
-          parseINR(d.taxPlanning?.taxableIncome) > 0
-            ? formatINR(parseINR(d.taxPlanning.taxableIncome))
-            : formatINR(annualIncome),
-        regime: "New Tax Regime (Recommended for lower tax slabs)",
-        deductions:
-          parseINR(d.taxPlanning?.section80C) > 0 || parseINR(d.taxPlanning?.section80D) > 0
-            ? `80(C): ${formatINR(parseINR(d.taxPlanning?.section80C))} | 80(D): ${formatINR(parseINR(d.taxPlanning?.section80D))}`
-            : "Standard Deduction ₹75,000 + 80CCD(2) Employer NPS",
-        remarks: "Tax optimized structure recommended",
+        grossIncome: taxGrossIncome,
+        recommendedRegime,
+        taxSavings,
+        newRegime,
+        oldRegime,
+        taxableIncome: formatINR(chosenTaxDetails.taxable),
+        regime: `${recommendedRegime} (Lower estimated tax)`,
+        deductions: chosenTaxDetails.deductionText,
+        remarks:
+          taxSavings > 0
+            ? `Saves ${formatINR(taxSavings)} per year compared to the alternative regime.`
+            : "Both regimes yield an identical tax outgo.",
       },
     },
     financialGoals: {
       goals: goalsList,
-      totalCurCost,
       totalTargetCost,
+      totalGoalSIP,
     },
     assumptions: {
-      inflation: "6%",
-      retirementPeriodExpectedReturn: "9%",
+      inflation: `${Math.round(inflationRate * 100)}%`,
+      retirementPeriodExpectedReturn: `${Math.round(retirementPeriodReturn * 100)}%`,
       sipPerMonth: formatINR(baseMonthlySIP),
+      baseMonthlySIP,
       singleInvestment: formatINR(d.currentRetirementSavings || 0),
-      expectedReturn: "13%",
-      annualSIPStepUp: "24%",
+      expectedReturn: `${Math.round(expectedReturn * 100)}%`,
+      annualSIPStepUp: `${Math.round(annualSIPStepUpRate * 100)}%`,
+      retirementAge,
+      retirementYear: retirementYr,
     },
     cashFlowStatement,
     pensionPlan: {
       investment: "0",
       retirementFund: retirementCorpus,
-      inflationPensionRate: "7%",
-      returnRate: "10%",
+      inflationPensionRate: `${Math.round(pensionInflationRate * 100)}%`,
+      returnRate: `${Math.round(retirementPeriodReturn * 100)}%`,
+      firstYearWithdrawalRate,
       schedule: pensionPlan,
     },
     recommendations: {
+      plannerNotes: d.plannerNotes || "",
       summary: `Start a disciplined monthly SIP of ${formatINR(
         baseMonthlySIP
-      )} with an annual step-up of 24% to fund all your milestone goals and accumulate your target retirement corpus of ${formatINR(
+      )} with an annual step-up of ${Math.round(
+        annualSIPStepUpRate * 100
+      )}% to fund your milestone goals and build a retirement corpus of ${formatINR(
         retirementCorpus
-      )}. Maintain an emergency fund of ${formatINR(
-        requiredEmergencyFund
-      )} (6 months expenses) in high-liquidity instruments, and ensure term insurance of ${formatINR(
-        requiredLifeInsurance
-      )} and health cover of ${formatINR(requiredHealthInsurance)}.`,
+      )}.`,
     },
   };
 }

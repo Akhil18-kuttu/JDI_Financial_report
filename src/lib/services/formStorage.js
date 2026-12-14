@@ -309,6 +309,25 @@ export function updateSubmissionData(submissionId, updatedFormData, newStatus) {
     });
 
     localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(submissions));
+
+    // Notify open report/dashboard tabs in real time
+    try {
+      window.dispatchEvent(
+        new CustomEvent("jdi_submission_updated", {
+          detail: { submissionId, record: current },
+        })
+      );
+      if (typeof BroadcastChannel !== "undefined") {
+        const channel = new BroadcastChannel("jdi_submissions_channel");
+        channel.postMessage({
+          type: "SUBMISSION_UPDATED",
+          submissionId,
+          record: current,
+        });
+        channel.close();
+      }
+    } catch (_) {}
+
     return true;
   } catch (err) {
     console.error("Failed to update submission data:", err);
@@ -339,6 +358,25 @@ export function updateSubmissionStatus(submissionId, newStatus, note = "") {
     });
 
     localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(submissions));
+
+    // Notify open report/dashboard tabs in real time
+    try {
+      window.dispatchEvent(
+        new CustomEvent("jdi_submission_updated", {
+          detail: { submissionId, record: current },
+        })
+      );
+      if (typeof BroadcastChannel !== "undefined") {
+        const channel = new BroadcastChannel("jdi_submissions_channel");
+        channel.postMessage({
+          type: "SUBMISSION_UPDATED",
+          submissionId,
+          record: current,
+        });
+        channel.close();
+      }
+    } catch (_) {}
+
     return true;
   } catch (err) {
     console.error("Failed to update status:", err);
