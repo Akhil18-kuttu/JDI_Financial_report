@@ -178,14 +178,14 @@ function KeyTakeawayBox({ children }) {
 
 function SectionHeading({ number, title, subtitle }) {
   return (
-    <div className="border-b-[1.5px] border-[#262A48] pb-2 mb-4 flex items-baseline justify-between gap-4">
+    <div className="border-b-[1.5px] border-[#262A48] pb-2 mb-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4">
       <div className="flex items-baseline gap-2.5">
         {number && (
-          <span className="report-serif text-[22px] font-semibold text-[#7B6350] leading-none">
+          <span className="report-serif text-xl sm:text-[22px] font-semibold text-[#7B6350] leading-none">
             {number}
           </span>
         )}
-        <h2 className="report-serif text-[24px] font-semibold text-[#262A48] tracking-tight leading-none">
+        <h2 className="report-serif text-xl sm:text-[24px] font-semibold text-[#262A48] tracking-tight leading-none">
           {title}
         </h2>
       </div>
@@ -950,7 +950,7 @@ function ReportContent() {
         <div className="max-w-[210mm] mx-auto">
           <div id="printable-report-content" className="report-document space-y-6 print:space-y-0">
             {/* ==================== PAGE 1: COVER PAGE ==================== */}
-            <section className="report-page report-cover shadow-lg print:shadow-none border border-[#D9DCE3] print:border-0 overflow-hidden">
+            <section className="report-page report-cover shadow-lg print:shadow-none border border-[#D9DCE3] print:border-0 overflow-hidden flex flex-col justify-between sm:block print:block">
               {/* Subtle geometric brand watermark on right */}
               <svg
                 viewBox="0 0 260 320"
@@ -963,8 +963,8 @@ function ReportContent() {
               </svg>
 
               {/* Top Brand Header */}
-              <div className="px-[15mm] pt-[15mm]">
-                <div className="relative h-11 w-44">
+              <div className="px-6 sm:px-[15mm] pt-8 sm:pt-[15mm]">
+                <div className="relative h-10 sm:h-11 w-40 sm:w-44">
                   <Image
                     src="/jdi-logo.png"
                     alt="JDI Wealth"
@@ -976,14 +976,14 @@ function ReportContent() {
               </div>
 
               {/* Center Hero Title (kept left of watermark per #29) */}
-              <div className="px-[15mm] pt-[34mm] relative z-10 max-w-[115mm]">
-                <div className="w-12 h-[2.5px] bg-[#A58B74] mb-6" />
-                <h1 className="report-serif text-[52px] font-bold text-[#262A48] leading-[1.06] tracking-tight">
+              <div className="px-6 sm:px-[15mm] py-12 sm:py-0 sm:pt-[34mm] relative z-10 max-w-[115mm]">
+                <div className="w-12 h-[2.5px] bg-[#A58B74] mb-5 sm:mb-6" />
+                <h1 className="report-serif text-4xl sm:text-[52px] font-bold text-[#262A48] leading-[1.06] tracking-tight">
                   Financial
                   <br />
                   Report
                 </h1>
-                <p className="text-[16px] text-[#2B2F40] mt-4 font-normal">
+                <p className="text-[15px] sm:text-[16px] text-[#2B2F40] mt-3 sm:mt-4 font-normal">
                   Personal financial plan and analysis
                 </p>
                 <p className="text-[11.5px] text-[#5F6476] mt-3 leading-relaxed">
@@ -993,8 +993,8 @@ function ReportContent() {
               </div>
 
               {/* Full-bleed Bottom Navy Band (#7) */}
-              <div className="absolute left-0 right-0 bottom-0 h-[72mm] bg-[#262A48] border-t-[3px] border-[#A58B74] px-[15mm] py-[11mm] text-white flex flex-col justify-between">
-                <div className="grid grid-cols-3 gap-6 pb-6 border-b border-white/15">
+              <div className="sm:absolute sm:left-0 sm:right-0 sm:bottom-0 sm:h-[72mm] print:absolute print:left-0 print:right-0 print:bottom-0 print:h-[72mm] bg-[#262A48] border-t-[3px] border-[#A58B74] px-6 sm:px-[15mm] py-7 sm:py-[11mm] text-white flex flex-col justify-between">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6 pb-5 sm:pb-6 border-b border-white/15">
                   <div>
                     <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#A58B74]">
                       Prepared For
@@ -1048,8 +1048,8 @@ function ReportContent() {
                 </h2>
 
                 {/* Principles Left + Narrative Right (#25: no unverified placeholder stats) */}
-                <div className="grid grid-cols-12 gap-7 pb-5 border-b border-[#D9DCE3]">
-                  <div className="col-span-4 divide-y divide-[#D9DCE3]">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 sm:gap-7 pb-5 border-b border-[#D9DCE3]">
+                  <div className="sm:col-span-4 divide-y divide-[#D9DCE3]">
                     {[
                       { title: "Holistic View", desc: "Cash flow, tax, protection and goals together" },
                       { title: "Clear Assumptions", desc: "Every rate stated openly alongside results" },
@@ -1065,7 +1065,7 @@ function ReportContent() {
                     ))}
                   </div>
 
-                  <div className="col-span-8 space-y-3 text-[11.5px] text-[#2B2F40] leading-[1.55]">
+                  <div className="sm:col-span-8 space-y-3 text-[11.5px] text-[#2B2F40] leading-[1.55]">
                     <p className="report-serif text-[13px] text-[#262A48] leading-relaxed">
                       JDI Wealth is a financial planning and wealth advisory practice dedicated to
                       helping individuals and families make confident, informed decisions about
@@ -1089,7 +1089,7 @@ function ReportContent() {
                 {/* What we do */}
                 <div className="py-5 border-b border-[#D9DCE3]">
                   <h3 className="text-[12px] font-semibold text-[#262A48] mb-3">What we do</h3>
-                  <div className="grid grid-cols-2 gap-x-8 gap-y-3.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3.5">
                     {[
                       {
                         num: "01",
@@ -1144,7 +1144,7 @@ function ReportContent() {
                   <h3 className="text-[12px] font-semibold text-[#262A48] mb-3">
                     How we work with you
                   </h3>
-                  <div className="grid grid-cols-4 gap-5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5">
                     {[
                       {
                         step: "1",
@@ -1202,8 +1202,8 @@ function ReportContent() {
                 />
 
                 {/* Family Photo + Profile Grid (#26: 4:5 frame, no caption) */}
-                <div className="flex gap-6 items-start pb-4 border-b border-[#D9DCE3]">
-                  <div className="w-[32mm] h-[40mm] shrink-0 border border-[#D9DCE3] bg-[#F4EFEA] overflow-hidden">
+                <div className="flex flex-col sm:flex-row gap-5 sm:gap-6 items-start pb-4 border-b border-[#D9DCE3]">
+                  <div className="w-[32mm] h-[40mm] shrink-0 mx-auto sm:mx-0 border border-[#D9DCE3] bg-[#F4EFEA] overflow-hidden">
                     {clientProfile.familyImage || clientProfile.clientImage ? (
                       <img
                         src={clientProfile.familyImage || clientProfile.clientImage}
@@ -1223,7 +1223,7 @@ function ReportContent() {
                       Primary client · {clientProfile.age} years · {clientProfile.occupation}
                     </p>
 
-                    <div className="grid grid-cols-2 gap-x-6 gap-y-2.5 border-t border-[#D9DCE3] pt-2.5 text-[11px]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 border-t border-[#D9DCE3] pt-2.5 text-[11px]">
                       <div className="pb-1.5 border-b border-[#D9DCE3]">
                         <p className="text-[9px] font-semibold uppercase tracking-wider text-[#5F6476]">
                           PAN
@@ -1280,11 +1280,11 @@ function ReportContent() {
                 </p>
 
                 {/* Family Details */}
-                <div className="mb-4">
+                <div className="mb-4 overflow-x-auto">
                   <h3 className="text-[11.5px] font-semibold text-[#262A48] mb-1.5">
                     Family details
                   </h3>
-                  <table className="w-full border-collapse text-[10.5px]">
+                  <table className="w-full min-w-[440px] border-collapse text-[10.5px]">
                     <thead>
                       <tr className="border-b-[1.2px] border-[#262A48] text-[9px] uppercase tracking-wider text-[#5F6476]">
                         <th className="py-1.5 text-left font-semibold">Member</th>
@@ -1319,11 +1319,11 @@ function ReportContent() {
                 </div>
 
                 {/* Table of Contents */}
-                <div>
+                <div className="overflow-x-auto">
                   <h3 className="text-[11.5px] font-semibold text-[#262A48] mb-1.5">
                     Table of Contents
                   </h3>
-                  <table className="w-full border-collapse text-[10.5px]">
+                  <table className="w-full min-w-[440px] border-collapse text-[10.5px]">
                     <thead>
                       <tr className="bg-[#F4EFEA] border-b-[1.2px] border-[#262A48] text-[9px] uppercase tracking-wider text-[#262A48]">
                         <th className="py-1.5 px-2 text-left font-semibold w-10">No.</th>
@@ -1393,7 +1393,8 @@ function ReportContent() {
                 </KeyTakeawayBox>
 
                 {/* Health Scorecard Table with mini progress bar (#23) */}
-                <table className="w-full border-collapse text-[10.5px] mb-4">
+                <div className="overflow-x-auto mb-4">
+                <table className="w-full min-w-[460px] border-collapse text-[10.5px]">
                   <thead>
                     <tr className="border-b-[1.2px] border-[#262A48] text-[9px] uppercase tracking-wider text-[#5F6476]">
                       <th className="py-1.5 text-left font-semibold">Measure</th>
@@ -1443,9 +1444,10 @@ function ReportContent() {
                     ))}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Affordability line (#5 & #23) */}
-                <div className="bg-[#F4EFEA] px-3.5 py-2 mb-4 flex items-center justify-between text-[10.5px] border-l-[3px] border-[#262A48]">
+                <div className="bg-[#F4EFEA] px-3.5 py-2 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[10.5px] border-l-[3px] border-[#262A48]">
                   <span className="font-semibold text-[#262A48]">Goal SIP affordability check:</span>
                   <span className="text-[#2B2F40]">
                     Available monthly capacity{" "}
@@ -1458,7 +1460,7 @@ function ReportContent() {
                 </div>
 
                 {/* What the numbers show (risks first #23) & What to do first */}
-                <div className="grid grid-cols-2 gap-7 mb-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-7 mb-3">
                   <div>
                     <h3 className="text-[11.5px] font-semibold text-[#262A48] mb-2">
                       What the numbers show
@@ -1555,7 +1557,7 @@ function ReportContent() {
                 />
 
                 {/* 4-Col KPI Strip */}
-                <div className="report-kpi-strip grid grid-cols-4 gap-4 border-y border-[#D9DCE3] py-3 mb-4">
+                <div className="report-kpi-strip grid grid-cols-2 sm:grid-cols-4 gap-4 border-y border-[#D9DCE3] py-3 mb-4">
                   <div>
                     <p className="text-[9px] font-semibold uppercase tracking-wider text-[#5F6476]">
                       Monthly Income
@@ -1611,7 +1613,7 @@ function ReportContent() {
                 </KeyTakeawayBox>
 
                 {/* Reconciled Income vs Expenses Side-by-Side (#2) */}
-                <div className="grid grid-cols-2 gap-7 mb-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-7 mb-2.5">
                   <table className="w-full border-collapse text-[10.5px]">
                     <thead>
                       <tr className="border-b-[1.2px] border-[#262A48] text-[9px] uppercase tracking-wider text-[#5F6476]">
@@ -1720,14 +1722,14 @@ function ReportContent() {
                 </div>
 
                 {/* Recommended vs Current with Unallocated Surplus & word labels (#21, #27) */}
-                <div>
+                <div className="overflow-x-auto">
                   <div className="flex items-baseline justify-between mb-1">
                     <h3 className="text-[11.5px] font-semibold text-[#262A48]">
                       Recommended vs current
                     </h3>
                     <span className="text-[9.5px] text-[#5F6476]">Current figures as reported</span>
                   </div>
-                  <table className="w-full border-collapse text-[10px]">
+                  <table className="w-full min-w-[500px] border-collapse text-[10px]">
                     <thead>
                       <tr className="border-b-[1.2px] border-[#262A48] text-[8.5px] uppercase tracking-wider text-[#5F6476]">
                         <th className="py-1.5 text-left font-semibold">Category</th>
@@ -1809,7 +1811,7 @@ function ReportContent() {
                 />
 
                 {/* 4-Col KPI Strip */}
-                <div className="report-kpi-strip grid grid-cols-4 gap-4 border-y border-[#D9DCE3] py-3 mb-4">
+                <div className="report-kpi-strip grid grid-cols-2 sm:grid-cols-4 gap-4 border-y border-[#D9DCE3] py-3 mb-4">
                   <div>
                     <p className="text-[9px] font-semibold uppercase tracking-wider text-[#5F6476]">
                       Total Assets
@@ -1879,7 +1881,7 @@ function ReportContent() {
                 </KeyTakeawayBox>
 
                 {/* Assets & Liabilities Side-by-Side */}
-                <div className="grid grid-cols-2 gap-7 mb-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-7 mb-2.5">
                   <table className="w-full border-collapse text-[10.5px]">
                     <thead>
                       <tr className="border-b-[1.2px] border-[#262A48] text-[9px] uppercase tracking-wider text-[#5F6476]">
@@ -2003,7 +2005,8 @@ function ReportContent() {
                 </KeyTakeawayBox>
 
                 {/* Protection Table (#3, #12, #22) */}
-                <table className="w-full border-collapse text-[10.5px] mb-4">
+                <div className="overflow-x-auto mb-4">
+                <table className="w-full min-w-[500px] border-collapse text-[10.5px]">
                   <thead>
                     <tr className="border-b-[1.2px] border-[#262A48] text-[9px] uppercase tracking-wider text-[#5F6476]">
                       <th className="py-1.5 text-left font-semibold">Protection</th>
@@ -2064,33 +2067,34 @@ function ReportContent() {
                     ))}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Protection Details (#22: no duplicate shortfall, clear minimum acceptable floor) */}
                 <div className="mb-6">
                   <h3 className="text-[11.5px] font-semibold text-[#262A48] mb-1.5">Details</h3>
                   <div className="border-y border-[#D9DCE3] divide-y divide-[#D9DCE3] text-[10px]">
-                    <div className="py-2 grid grid-cols-12 gap-3">
-                      <span className="col-span-3 font-semibold text-[#262A48]">
+                    <div className="py-2 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3">
+                      <span className="sm:col-span-3 font-semibold text-[#262A48]">
                         Emergency fund
                       </span>
-                      <span className="col-span-9 text-[#2B2F40]">
+                      <span className="sm:col-span-9 text-[#2B2F40]">
                         Source: {insuranceAndEmergency.emergencyFund.source}.{" "}
                         {insuranceAndEmergency.emergencyFund.remarks}
                       </span>
                     </div>
-                    <div className="py-2 grid grid-cols-12 gap-3">
-                      <span className="col-span-3 font-semibold text-[#262A48]">
+                    <div className="py-2 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3">
+                      <span className="sm:col-span-3 font-semibold text-[#262A48]">
                         Term life cover
                       </span>
-                      <span className="col-span-9 text-[#2B2F40]">
+                      <span className="sm:col-span-9 text-[#2B2F40]">
                         Insurer: {insuranceAndEmergency.termInsurance.insurer}.{" "}
                         {insuranceAndEmergency.termInsurance.remarks} Minimum acceptable floor: ₹2
                         Cr.
                       </span>
                     </div>
-                    <div className="py-2 grid grid-cols-12 gap-3">
-                      <span className="col-span-3 font-semibold text-[#262A48]">Health cover</span>
-                      <span className="col-span-9 text-[#2B2F40]">
+                    <div className="py-2 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-3">
+                      <span className="sm:col-span-3 font-semibold text-[#262A48]">Health cover</span>
+                      <span className="sm:col-span-9 text-[#2B2F40]">
                         Insurer: {insuranceAndEmergency.healthInsurance.insurer}.{" "}
                         {insuranceAndEmergency.healthInsurance.remarks} Minimum acceptable floor:
                         ₹20 L.
@@ -2106,7 +2110,8 @@ function ReportContent() {
                   subtitle="Old vs New regime comparison"
                 />
 
-                <table className="w-full border-collapse text-[10.5px] mb-3">
+                <div className="overflow-x-auto mb-3">
+                <table className="w-full min-w-[480px] border-collapse text-[10.5px]">
                   <thead>
                     <tr className="border-b-[1.2px] border-[#262A48] text-[9px] uppercase tracking-wider text-[#5F6476]">
                       <th className="py-1.5 text-left font-semibold">Regime</th>
@@ -2154,6 +2159,7 @@ function ReportContent() {
                     ))}
                   </tbody>
                 </table>
+                </div>
 
                 <div className="border-y border-[#D9DCE3] divide-y divide-[#D9DCE3] text-[10px] mb-2">
                   <div className="py-1.5 grid grid-cols-12 gap-3">
@@ -2203,7 +2209,8 @@ function ReportContent() {
                     Goal timeline
                   </h3>
                   {timelinePoints.length > 0 ? (
-                    <div className="relative h-24 mx-6">
+                    <div className="overflow-x-auto">
+                      <div className="relative h-24 mx-6 min-w-[480px]">
                       <div className="absolute left-0 right-0 top-1/2 h-[1.5px] bg-[#A58B74] -translate-y-1/2" />
                       <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center">
                         <span className="w-2.5 h-2.5 rounded-full bg-white border-2 border-[#A58B74]" />
@@ -2234,6 +2241,7 @@ function ReportContent() {
                           </div>
                         );
                       })}
+                      </div>
                     </div>
                   ) : (
                     <p className="text-[10.5px] text-[#5F6476] italic">No financial goals added.</p>
@@ -2245,7 +2253,8 @@ function ReportContent() {
                   <h3 className="text-[11.5px] font-semibold text-[#262A48] mb-1.5">
                     Goal-wise plan
                   </h3>
-                  <table className="w-full border-collapse text-[10px]">
+                  <div className="overflow-x-auto">
+                  <table className="w-full min-w-[560px] border-collapse text-[10px]">
                     <thead>
                       <tr className="border-b-[1.2px] border-[#262A48] text-[8.5px] uppercase tracking-wider text-[#5F6476]">
                         <th className="py-1.5 text-left font-semibold">Goal</th>
@@ -2301,6 +2310,7 @@ function ReportContent() {
                       </tr>
                     </tfoot>
                   </table>
+                  </div>
                   <p className="text-[9.5px] italic text-[#5F6476] mt-1.5">
                     *Retirement cost today is the monthly living expense needed in today&apos;s
                     rupees; one-off goals show lump-sum cost today.
@@ -2312,7 +2322,7 @@ function ReportContent() {
                   <h3 className="text-[11.5px] font-semibold text-[#262A48] mb-1.5">
                     Planning assumptions
                   </h3>
-                  <div className="grid grid-cols-3 border-t-[1.2px] border-[#262A48]">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 border-t-[1.2px] border-[#262A48]">
                     {[
                       { label: "Inflation", value: assumptions.inflation },
                       {
@@ -2364,7 +2374,8 @@ function ReportContent() {
 
                 <RoadmapBarChart rows={roadmapRows} />
 
-                <table className="w-full border-collapse text-[9.5px]">
+                <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] border-collapse text-[9.5px]">
                   <thead>
                     <tr className="border-b-[1.2px] border-[#262A48] text-[8.5px] uppercase tracking-wider text-[#5F6476]">
                       <th className="py-1 text-left font-semibold">Year</th>
@@ -2416,6 +2427,7 @@ function ReportContent() {
                     })}
                   </tbody>
                 </table>
+                </div>
               </div>
 
               <PageFooter pageNumber={9} totalPages={totalPages} clientName={clientProfile.name} />
@@ -2433,7 +2445,7 @@ function ReportContent() {
                 />
 
                 {/* 4-Col KPI Strip */}
-                <div className="report-kpi-strip grid grid-cols-4 gap-4 border-y border-[#D9DCE3] py-3 mb-4">
+                <div className="report-kpi-strip grid grid-cols-2 sm:grid-cols-4 gap-4 border-y border-[#D9DCE3] py-3 mb-4">
                   <div>
                     <p className="text-[9px] font-semibold uppercase tracking-wider text-[#5F6476]">
                       Retirement Fund
@@ -2487,7 +2499,7 @@ function ReportContent() {
                 <PensionBarChart schedule={pensionRows} />
 
                 {/* 2-Column 30-Year Pension Schedule (#28: two-line headers, 14px+ gutter) */}
-                <div className="grid grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   {[leftPensionRows, rightPensionRows].map((slice, colIdx) => (
                     <table key={colIdx} className="w-full border-collapse text-[9.5px]">
                       <thead>
@@ -2562,7 +2574,8 @@ function ReportContent() {
                 />
 
                 {/* Priority Recommendations Table (#24) */}
-                <table className="w-full border-collapse text-[10px] mb-4">
+                <div className="overflow-x-auto mb-4">
+                <table className="w-full min-w-[520px] border-collapse text-[10px]">
                   <thead>
                     <tr className="border-b-[1.2px] border-[#262A48] text-[8.5px] uppercase tracking-wider text-[#5F6476]">
                       <th className="py-1.5 text-left font-semibold w-7">#</th>
@@ -2647,6 +2660,7 @@ function ReportContent() {
                     ))}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Advisor Notes (if entered in Edit Section 10) */}
                 {recommendations?.plannerNotes && (
@@ -2663,7 +2677,7 @@ function ReportContent() {
                 {/* Next Steps */}
                 <div className="mb-4">
                   <h3 className="text-[11.5px] font-semibold text-[#262A48] mb-1.5">Next steps</h3>
-                  <div className="grid grid-cols-3 gap-4 text-[10px] text-[#2B2F40]">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4 text-[10px] text-[#2B2F40]">
                     <div>
                       <span className="font-semibold text-[#7B6350]">1. </span>
                       Review this report with your advisor and confirm all figures.
@@ -2684,7 +2698,7 @@ function ReportContent() {
                   <h3 className="text-[11px] font-semibold text-[#262A48] mb-2">
                     Terms used in this report
                   </h3>
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[9.5px] text-[#5F6476] leading-snug">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-[9.5px] text-[#5F6476] leading-snug">
                     <p>
                       <strong className="text-[#262A48]">SIP</strong> Systematic Investment Plan: a
                       fixed amount invested regularly every month.
@@ -2713,7 +2727,7 @@ function ReportContent() {
                 </div>
 
                 {/* Advisor Sign-Off & Contact Card (#24) */}
-                <div className="bg-[#262A48] border-t-[3px] border-[#A58B74] px-5 py-3.5 text-white grid grid-cols-2 gap-4 mb-3">
+                <div className="bg-[#262A48] border-t-[3px] border-[#A58B74] px-5 py-3.5 text-white grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-3">
                   <div>
                     <p className="text-[9px] uppercase tracking-wider text-[#A58B74]">
                       Prepared &amp; Reviewed By
@@ -2728,7 +2742,7 @@ function ReportContent() {
                       Plan valid until: {validUntilStr}
                     </p>
                   </div>
-                  <div className="text-right text-[9.5px] text-slate-200 space-y-0.5">
+                  <div className="text-left sm:text-right text-[9.5px] text-slate-200 space-y-0.5">
                     <p>Phone: +91 00000 00000</p>
                     <p>Email: advisory@jdiwealth.com</p>
                     <p>Grievance: grievance@jdiwealth.com</p>
