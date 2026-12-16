@@ -10,7 +10,7 @@
  */
 
 import { formatINR, parseINR, formatDate, calculateAgeFromDOB } from "./formatters";
-import { calculateNetWorth } from "./calculations";
+import { calculateNetWorth, generateVacationPlanSchedule } from "./calculations";
 
 /**
  * Unified status evaluator (one threshold table across all pages)
@@ -540,6 +540,24 @@ export function generateClientReportData(submission) {
       ? Number((((initialMonthlyPension * 12) / retirementCorpus) * 100).toFixed(1))
       : 0;
 
+  const vacationGoalInput = (d.goals || []).find((g) =>
+    (g.goalName || g.category || "").toLowerCase().includes("vacation")
+  );
+  const hasVacationPlan = Boolean(d.vacationPlan?.enabled || vacationGoalInput);
+  const vacationPlanSchedule = hasVacationPlan
+    ? generateVacationPlanSchedule(
+        {
+          ...(d.vacationPlan || {}),
+          startYear: d.vacationPlan?.startYear || vacationGoalInput?.targetYear,
+          perYearCost:
+            d.vacationPlan?.perYearCost ??
+            (vacationGoalInput ? parseINR(vacationGoalInput.currentCost) : 100000),
+        },
+        clientAge,
+        currentYear
+      )
+    : null;
+
   return {
     clientProfile: {
       name: clientName,
@@ -547,6 +565,7 @@ export function generateClientReportData(submission) {
       dob: clientDOB,
       gender: d.gender || "Not provided",
       occupation: d.occupation || "Not provided",
+      residentialStatus: d.residentialStatus || "Residential",
       address: d.address || "",
       pan,
       nominee: d.nominee || "Not provided",
@@ -648,6 +667,7 @@ export function generateClientReportData(submission) {
       totalTargetCost,
       totalGoalSIP,
     },
+    vacationPlan: hasVacationPlan ? { enabled: true, ...vacationPlanSchedule } : null,
     assumptions: {
       inflation: `${Math.round(inflationRate * 100)}%`,
       retirementPeriodExpectedReturn: `${Math.round(retirementPeriodReturn * 100)}%`,

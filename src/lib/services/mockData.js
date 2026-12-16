@@ -14,6 +14,7 @@ export const sampleClientData = {
   city: "Trivandrum",
   state: "Kerala",
   occupation: "Senior Technical Architect",
+  residentialStatus: "Residential",
 
   // Step 2: Family
   familyMembers: [

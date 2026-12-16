@@ -131,15 +131,7 @@ export const personalInfoSchema = z.object({
         .email("Please enter a valid email address")
         .max(120, "Email must be under 120 characters")
     ),
-  address: z
-    .string()
-    .transform(sanitizeText)
-    .pipe(
-      z
-        .string()
-        .min(5, "Address is required (at least 5 characters)")
-        .max(250, "Address must be under 250 characters")
-    ),
+  address: sanitizedOptionalText(250, "Address"),
   city: z
     .string()
     .transform(sanitizeText)
@@ -167,6 +159,12 @@ export const personalInfoSchema = z.object({
         .min(2, "Occupation is required")
         .max(80, "Occupation must be under 80 characters")
     ),
+  residentialStatus: z
+    .enum(["Residential", "NRI"], {
+      error: "Please select residential status",
+    })
+    .optional()
+    .default("Residential"),
   pan: z
     .union([z.string(), z.null(), z.undefined()])
     .transform((val) => sanitizeText(val ?? "").toUpperCase())
@@ -428,7 +426,7 @@ export const clientFinancialFormSchema = z
  * Maps step number (1 - 11) to field keys for scoped step validation
  */
 export const STEP_FIELDS = {
-  1: ["fullName", "dob", "age", "gender", "mobile", "email", "address", "city", "state", "occupation"],
+  1: ["fullName", "dob", "age", "gender", "mobile", "email", "address", "city", "state", "occupation", "residentialStatus"],
   2: ["familyMembers"],
   3: ["incomes"],
   4: [
@@ -531,10 +529,7 @@ export const CONFIDENTIAL_GOAL_PRESETS = [
   "Child-3 Graduation",
   "Child-3 Post Graduation",
   "Child-3 Marriage",
-  "Vacation plan 1",
-  "Vacation plan 2",
-  "Vacation plan 3",
-  "Vacation plan 4",
+  "Vacation",
   "Buy / build a house",
   "Buy a car & bike",
   "Other Goals",
@@ -619,8 +614,20 @@ export const confidentialIntakeSchema = personalInfoSchema.extend({
       shares: optionalNonNegativeNumber("Shares"),
       mutualFund: optionalNonNegativeNumber("Mutual Fund"),
       otherInvestment: optionalNonNegativeNumber("Other Investment"),
+      gold: optionalNonNegativeNumber("Gold"),
+      property: optionalNonNegativeNumber("Property"),
+      otherPhysical: optionalNonNegativeNumber("Other Physical Assets"),
     })
-    .default({ fd: 0, sb: 0, shares: 0, mutualFund: 0, otherInvestment: 0 }),
+    .default({
+      fd: 0,
+      sb: 0,
+      shares: 0,
+      mutualFund: 0,
+      otherInvestment: 0,
+      gold: 0,
+      property: 0,
+      otherPhysical: 0,
+    }),
 
   liabilityStatement: z
     .object({
@@ -629,8 +636,16 @@ export const confidentialIntakeSchema = personalInfoSchema.extend({
       creditCard: optionalNonNegativeNumber("Credit Card"),
       goldLoan: optionalNonNegativeNumber("Gold Loan"),
       personalLoan: optionalNonNegativeNumber("Personal Loan"),
+      otherLoan: optionalNonNegativeNumber("Other Loans"),
     })
-    .default({ housingLoan: 0, carLoan: 0, creditCard: 0, goldLoan: 0, personalLoan: 0 }),
+    .default({
+      housingLoan: 0,
+      carLoan: 0,
+      creditCard: 0,
+      goldLoan: 0,
+      personalLoan: 0,
+      otherLoan: 0,
+    }),
 
   // Optional Emergency Fund, Insurance & Tax Planning
   emergencyFund: z
@@ -682,4 +697,30 @@ export const confidentialIntakeSchema = personalInfoSchema.extend({
     )
     .max(25, "Maximum 25 goals allowed")
     .default([]),
+
+  // Optional Yearly Vacation Plan (Excel cash flow model)
+  vacationPlan: z
+    .object({
+      enabled: z.boolean().optional().default(false),
+      startYear: optionalYearSchema,
+      years: optionalTenureSchema,
+      perYearCost: optionalNonNegativeNumber("Per year vacation cost"),
+      sipPerMonth: optionalNonNegativeNumber("Vacation SIP/Month"),
+      singleInvestment: optionalNonNegativeNumber("Vacation single investment"),
+      expectedReturn: optionalNonNegativeNumber("Expected return", 100),
+      sipAnnualTopup: optionalNonNegativeNumber("SIP annual topup", 100),
+      inflation: optionalNonNegativeNumber("Vacation inflation", 100),
+    })
+    .optional()
+    .default({
+      enabled: false,
+      startYear: "",
+      years: 25,
+      perYearCost: 0,
+      sipPerMonth: 0,
+      singleInvestment: 0,
+      expectedReturn: 9,
+      sipAnnualTopup: 5,
+      inflation: 7,
+    }),
 });

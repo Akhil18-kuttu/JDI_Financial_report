@@ -636,13 +636,15 @@ function ReportContent() {
     balanceSheet,
     insuranceAndEmergency,
     financialGoals,
+    vacationPlan,
     assumptions,
     cashFlowStatement,
     pensionPlan,
     recommendations,
   } = report;
 
-  const totalPages = 11;
+  const hasVacationPage = Boolean(vacationPlan?.enabled);
+  const totalPages = hasVacationPage ? 12 : 11;
 
   // Derived Financial Health Metrics using unified status evaluator
   const monthlyInc = incomeStatement.totalMonthlyIncome || 0;
@@ -1340,9 +1342,12 @@ function ReportContent() {
                         { num: "04", title: "Protection", desc: "Emergency fund, term life and health cover", pg: 7 },
                         { num: "05", title: "Tax Plan", desc: "Old vs New regime comparison and deductions", pg: 7 },
                         { num: "06", title: "Financial Goals", desc: "Goal-wise targets, SIPs and assumptions", pg: 8 },
-                        { num: "07", title: "Investment Roadmap", desc: "Year-by-year projection to retirement", pg: 9 },
-                        { num: "08", title: "Retirement & Pension", desc: "Corpus, pension and sustainability", pg: 10 },
-                        { num: "09", title: "Recommendations", desc: "Priority action plan, glossary and sign-off", pg: 11 },
+                        ...(hasVacationPage
+                          ? [{ num: "06B", title: "Vacation Plan", desc: "Yearly vacation cash flow & withdrawals", pg: 9 }]
+                          : []),
+                        { num: "07", title: "Investment Roadmap", desc: "Year-by-year projection to retirement", pg: hasVacationPage ? 10 : 9 },
+                        { num: "08", title: "Retirement & Pension", desc: "Corpus, pension and sustainability", pg: hasVacationPage ? 11 : 10 },
+                        { num: "09", title: "Recommendations", desc: "Priority action plan, glossary and sign-off", pg: hasVacationPage ? 12 : 11 },
                       ].map((row) => (
                         <tr key={row.num}>
                           <td className="py-1.5 px-2 report-serif font-semibold text-[#7B6350]">
@@ -2352,6 +2357,111 @@ function ReportContent() {
               <PageFooter pageNumber={8} totalPages={totalPages} clientName={clientProfile.name} />
             </section>
 
+            {/* ==================== PAGE 9 (OPTIONAL): 06B VACATION PLAN ==================== */}
+            {hasVacationPage && vacationPlan && (
+              <section className="report-page report-page-body shadow-lg print:shadow-none border border-[#D9DCE3] print:border-0">
+                <PageRunningHeader clientName={clientProfile.name} />
+
+                <div>
+                  <SectionHeading
+                    number="06B"
+                    title="Vacation Plan"
+                    subtitle="Future cash flow statement for annual vacation withdrawals"
+                  />
+
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 border-y-[1.2px] border-[#262A48] py-2 mb-3 text-[9px]">
+                    <div>
+                      <span className="uppercase tracking-wider text-[#5F6476] block">SIP / Month</span>
+                      <span className="font-semibold text-[#262A48]">
+                        {formatTableCellINR(vacationPlan.assumptions.sipPerMonth)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="uppercase tracking-wider text-[#5F6476] block">Single Investment</span>
+                      <span className="font-semibold text-[#262A48]">
+                        {formatTableCellINR(vacationPlan.assumptions.singleInvestment)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="uppercase tracking-wider text-[#5F6476] block">Per Year Exp</span>
+                      <span className="font-semibold text-[#262A48]">
+                        {formatTableCellINR(vacationPlan.assumptions.perYearCost)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="uppercase tracking-wider text-[#5F6476] block">Expected Return</span>
+                      <span className="font-semibold text-[#262A48]">
+                        {vacationPlan.assumptions.expectedReturn}%
+                      </span>
+                    </div>
+                    <div>
+                      <span className="uppercase tracking-wider text-[#5F6476] block">SIP Top-Up</span>
+                      <span className="font-semibold text-[#262A48]">
+                        {vacationPlan.assumptions.sipAnnualTopup}%
+                      </span>
+                    </div>
+                    <div>
+                      <span className="uppercase tracking-wider text-[#5F6476] block">Travel Inflation</span>
+                      <span className="font-semibold text-[#262A48]">
+                        {vacationPlan.assumptions.inflation}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[560px] border-collapse text-[8.8px]">
+                      <thead>
+                        <tr className="border-b-[1.2px] border-[#262A48] text-[7.8px] uppercase tracking-wider text-[#5F6476]">
+                          <th className="py-1 text-left font-semibold">Year</th>
+                          <th className="py-1 text-right font-semibold pl-2">EOY Forecasted Fund</th>
+                          <th className="py-1 text-left font-semibold pl-3">Purpose of Withdrawal</th>
+                          <th className="py-1 text-right font-semibold pl-2">Travel Exp</th>
+                          <th className="py-1 text-right font-semibold pl-2">EOY Balance Fund</th>
+                          <th className="py-1 text-right font-semibold pl-2">Your Age</th>
+                          <th className="py-1 text-right font-semibold pl-2">yr</th>
+                          <th className="py-1 text-right font-semibold pl-2">Monthly Savings</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#D9DCE3]">
+                        {vacationPlan.rows.slice(0, 26).map((r) => (
+                          <tr key={r.year}>
+                            <td className="py-1 font-semibold text-[#262A48]">{r.year}</td>
+                            <td className="py-1 text-right pl-2">{formatTableCellINR(r.eoyForecastedFund)}</td>
+                            <td className="py-1 pl-3 text-[#5F6476]">{r.purpose}</td>
+                            <td className="py-1 text-right pl-2 text-[#7B6350] font-medium">
+                              {formatTableCellINR(r.travelExp)}
+                            </td>
+                            <td className="py-1 text-right pl-2 font-semibold text-[#262A48]">
+                              {formatTableCellINR(r.eoyBalanceFund)}
+                            </td>
+                            <td className="py-1 text-right pl-2">{r.age}</td>
+                            <td className="py-1 text-right pl-2">{r.yr}</td>
+                            <td className="py-1 text-right pl-2">{formatTableCellINR(r.monthlySavings)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className="border-y-[1.2px] border-[#262A48] font-semibold text-[#262A48]">
+                          <td className="py-1" colSpan={3}>
+                            Total Travel Withdrawals &amp; Ending Balance
+                          </td>
+                          <td className="py-1 text-right pl-2">
+                            {formatTableCellINR(vacationPlan.totalTravelExp)}
+                          </td>
+                          <td className="py-1 text-right pl-2">
+                            {formatTableCellINR(vacationPlan.endingBalance)}
+                          </td>
+                          <td colSpan={3} />
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+
+                <PageFooter pageNumber={9} totalPages={totalPages} clientName={clientProfile.name} />
+              </section>
+            )}
+
             {/* ==================== PAGE 9: 07 INVESTMENT ROADMAP ==================== */}
             <section className="report-page report-page-body shadow-lg print:shadow-none border border-[#D9DCE3] print:border-0">
               <PageRunningHeader clientName={clientProfile.name} />
@@ -2430,7 +2540,7 @@ function ReportContent() {
                 </div>
               </div>
 
-              <PageFooter pageNumber={9} totalPages={totalPages} clientName={clientProfile.name} />
+              <PageFooter pageNumber={hasVacationPage ? 10 : 9} totalPages={totalPages} clientName={clientProfile.name} />
             </section>
 
             {/* ==================== PAGE 10: 08 RETIREMENT & PENSION ==================== */}
@@ -2559,7 +2669,7 @@ function ReportContent() {
                 )}
               </div>
 
-              <PageFooter pageNumber={10} totalPages={totalPages} clientName={clientProfile.name} />
+              <PageFooter pageNumber={hasVacationPage ? 11 : 10} totalPages={totalPages} clientName={clientProfile.name} />
             </section>
 
             {/* ==================== PAGE 11: 09 RECOMMENDATIONS ==================== */}
@@ -2760,7 +2870,7 @@ function ReportContent() {
                 </p>
               </div>
 
-              <PageFooter pageNumber={11} totalPages={totalPages} clientName={clientProfile.name} />
+              <PageFooter pageNumber={hasVacationPage ? 12 : 11} totalPages={totalPages} clientName={clientProfile.name} />
             </section>
           </div>
         </div>

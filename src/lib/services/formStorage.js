@@ -35,6 +35,7 @@ export const defaultFormValues = {
   city: "",
   state: "",
   occupation: "",
+  residentialStatus: "Residential",
 
   // Step 2: Family
   familyMembers: [],

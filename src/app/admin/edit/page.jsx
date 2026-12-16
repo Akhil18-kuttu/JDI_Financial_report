@@ -47,6 +47,8 @@ import {
   calculateNetWorth,
   calculateFutureGoalCost,
   calculateRequiredMonthlySIP,
+  DEFAULT_VACATION_PLAN,
+  generateVacationPlanSchedule,
 } from "@/lib/utils/calculations";
 
 const SECTIONS = [
@@ -70,6 +72,7 @@ const blankClientData = {
   mobile: "",
   email: "",
   occupation: "",
+  residentialStatus: "Residential",
   pan: "",
   nominee: "",
   clientImage: "",
@@ -118,6 +121,7 @@ const blankClientData = {
   termInsuranceDetails: { sumAssured: "", policyNo: "", servicedBy: "" },
   healthInsuranceDetails: { familyCover: "", policyNo: "", companyName: "" },
   taxPlanning: { totalIncome: "", section80C: "", section80D: "", taxableIncome: "" },
+  vacationPlan: { ...DEFAULT_VACATION_PLAN },
 };
 
 function AdminEditContent() {
@@ -735,7 +739,7 @@ function AdminEditContent() {
                   />
                 </div>
 
-                <div className="sm:col-span-2">
+                <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Occupation</label>
                   <input
                     type="text"
@@ -743,6 +747,18 @@ function AdminEditContent() {
                     onChange={(e) => handleFieldChange("occupation", e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Residential Status</label>
+                  <select
+                    value={formData.residentialStatus || "Residential"}
+                    onChange={(e) => handleFieldChange("residentialStatus", e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                  >
+                    <option value="Residential">Residential India</option>
+                    <option value="NRI">NRI</option>
+                  </select>
                 </div>
 
                 <div>
@@ -1271,7 +1287,7 @@ function AdminEditContent() {
                       />
                     </div>
                     <div className="sm:col-span-3">
-                      <label className="block text-[11px] font-semibold text-slate-500">Cost in Today's ₹</label>
+                      <label className="block text-[11px] font-semibold text-slate-500">Cost in Today&apos;s ₹</label>
                       <input
                         type="number"
                         onWheel={(e) => e.currentTarget.blur()}
@@ -1314,6 +1330,204 @@ function AdminEditContent() {
                   </div>
                 ))}
               </div>
+
+              {/* Yearly Vacation Plan (Excel Format) */}
+              {(() => {
+                const vacationGoal = (formData.goals || []).find((g) =>
+                  (g.goalName || g.category || "").toLowerCase().includes("vacation")
+                );
+                const vp = {
+                  ...DEFAULT_VACATION_PLAN,
+                  ...(vacationGoal
+                    ? {
+                        enabled: true,
+                        startYear: vacationGoal.targetYear || "",
+                        perYearCost: vacationGoal.currentCost || 0,
+                      }
+                    : {}),
+                  ...(formData.vacationPlan || {}),
+                };
+                const updateVp = (field, value) => {
+                  setFormData((prev) => ({
+                    ...prev,
+                    vacationPlan: {
+                      ...DEFAULT_VACATION_PLAN,
+                      ...(prev.vacationPlan || {}),
+                      [field]: value,
+                    },
+                  }));
+                };
+                const vpSchedule = generateVacationPlanSchedule(
+                  vp,
+                  Number(formData.age || formData.currentAge) || 30
+                );
+                return (
+                  <div className="mt-6 pt-5 border-t border-slate-200 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900">
+                          Yearly Vacation Plan (Excel Cash Flow Format)
+                        </h4>
+                        <p className="text-xs text-slate-500">
+                          Configure single-goal annual vacation withdrawal assumptions and review the year-by-year projection.
+                        </p>
+                      </div>
+                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(vp.enabled)}
+                          onChange={(e) => updateVp("enabled", e.target.checked)}
+                          className="w-4 h-4 text-blue-600 rounded"
+                        />
+                        <span>Include in Report</span>
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Start Year
+                        </label>
+                        <input
+                          type="number"
+                          onWheel={(e) => e.currentTarget.blur()}
+                          value={vp.startYear || vpSchedule.assumptions.startYear}
+                          onChange={(e) => updateVp("startYear", e.target.value)}
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Duration (Years)
+                        </label>
+                        <input
+                          type="number"
+                          onWheel={(e) => e.currentTarget.blur()}
+                          value={vp.years ?? 25}
+                          onChange={(e) => updateVp("years", e.target.value)}
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Per Year Travel Exp (₹)
+                        </label>
+                        <input
+                          type="number"
+                          onWheel={(e) => e.currentTarget.blur()}
+                          value={vp.perYearCost ?? ""}
+                          onChange={(e) => updateVp("perYearCost", e.target.value)}
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          SIP / Month (₹)
+                        </label>
+                        <input
+                          type="number"
+                          onWheel={(e) => e.currentTarget.blur()}
+                          placeholder={`Auto: ${vpSchedule.assumptions.sipPerMonth}`}
+                          value={vp.sipPerMonth ?? ""}
+                          onChange={(e) => updateVp("sipPerMonth", e.target.value)}
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Single Investment (₹)
+                        </label>
+                        <input
+                          type="number"
+                          onWheel={(e) => e.currentTarget.blur()}
+                          placeholder="0"
+                          value={vp.singleInvestment ?? ""}
+                          onChange={(e) => updateVp("singleInvestment", e.target.value)}
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Expected Return (%)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.5"
+                          onWheel={(e) => e.currentTarget.blur()}
+                          value={vp.expectedReturn ?? 9}
+                          onChange={(e) => updateVp("expectedReturn", e.target.value)}
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          SIP Annual Topup (%)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.5"
+                          onWheel={(e) => e.currentTarget.blur()}
+                          value={vp.sipAnnualTopup ?? 5}
+                          onChange={(e) => updateVp("sipAnnualTopup", e.target.value)}
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Travel Inflation (%)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.5"
+                          onWheel={(e) => e.currentTarget.blur()}
+                          value={vp.inflation ?? 7}
+                          onChange={(e) => updateVp("inflation", e.target.value)}
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="overflow-x-auto border border-slate-200 rounded-lg max-h-80">
+                      <table className="w-full text-xs border-collapse">
+                        <thead className="bg-slate-100 sticky top-0 text-[10px] uppercase tracking-wider text-slate-600">
+                          <tr>
+                            <th className="py-2 px-2.5 text-left">Year</th>
+                            <th className="py-2 px-2.5 text-right">EOY Forecasted Fund</th>
+                            <th className="py-2 px-2.5 text-left">Purpose of Withdrawal</th>
+                            <th className="py-2 px-2.5 text-right">Travel Exp</th>
+                            <th className="py-2 px-2.5 text-right">EOY Balance Fund</th>
+                            <th className="py-2 px-2.5 text-right">Your Age</th>
+                            <th className="py-2 px-2.5 text-right">yr</th>
+                            <th className="py-2 px-2.5 text-right">Monthly Savings</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200">
+                          {vpSchedule.rows.map((r) => (
+                            <tr key={r.year} className="hover:bg-slate-50">
+                              <td className="py-1.5 px-2.5 font-semibold text-slate-800">{r.year}</td>
+                              <td className="py-1.5 px-2.5 text-right">{formatINR(r.eoyForecastedFund)}</td>
+                              <td className="py-1.5 px-2.5 text-slate-600">{r.purpose}</td>
+                              <td className="py-1.5 px-2.5 text-right text-rose-700 font-medium">
+                                {formatINR(r.travelExp)}
+                              </td>
+                              <td
+                                className={`py-1.5 px-2.5 text-right font-semibold ${
+                                  r.eoyBalanceFund >= 0 ? "text-slate-900" : "text-rose-600"
+                                }`}
+                              >
+                                {formatINR(r.eoyBalanceFund)}
+                              </td>
+                              <td className="py-1.5 px-2.5 text-right">{r.age}</td>
+                              <td className="py-1.5 px-2.5 text-right">{r.yr}</td>
+                              <td className="py-1.5 px-2.5 text-right">{formatINR(r.monthlySavings)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
 

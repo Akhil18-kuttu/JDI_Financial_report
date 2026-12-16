@@ -25,7 +25,6 @@ import {
 import {
   confidentialIntakeSchema,
   CONFIDENTIAL_GOAL_PRESETS,
-  INDIAN_STATES,
 } from "@/lib/validations/clientFormSchema";
 import {
   submitFinancialForm,
@@ -44,6 +43,7 @@ const defaultValues = {
   mobile: "",
   email: "",
   occupation: "",
+  residentialStatus: "Residential",
   address: "",
   city: "",
   state: "",
@@ -70,6 +70,9 @@ const defaultValues = {
     shares: "",
     mutualFund: "",
     otherInvestment: "",
+    gold: "",
+    property: "",
+    otherPhysical: "",
   },
   liabilityStatement: {
     housingLoan: "",
@@ -77,6 +80,7 @@ const defaultValues = {
     creditCard: "",
     goldLoan: "",
     personalLoan: "",
+    otherLoan: "",
   },
 
   emergencyFund: {
@@ -102,6 +106,17 @@ const defaultValues = {
   },
 
   goalItems: [],
+  vacationPlan: {
+    enabled: false,
+    startYear: "",
+    years: "25",
+    perYearCost: "",
+    sipPerMonth: "",
+    singleInvestment: "",
+    expectedReturn: "9",
+    sipAnnualTopup: "5",
+    inflation: "7",
+  },
 };
 
 function toNum(val) {
@@ -170,6 +185,13 @@ function normalizeSubmissionPayload(data) {
     { key: "shares", type: "Stocks", label: "Shares / Direct Equity" },
     { key: "mutualFund", type: "Mutual Funds", label: "Mutual Fund" },
     { key: "otherInvestment", type: "Other", label: "Other Investment" },
+    { key: "gold", type: "Gold", label: "Gold (Approximate Value)" },
+    { key: "property", type: "Real Estate", label: "Property (Approximate Value)" },
+    {
+      key: "otherPhysical",
+      type: "Other",
+      label: "Other Physical Assets (Approximate Value)",
+    },
   ];
   assetMap.forEach(({ key, type, label }) => {
     const val = toNum(data.assetStatement?.[key]);
@@ -191,6 +213,7 @@ function normalizeSubmissionPayload(data) {
     { key: "creditCard", type: "Credit Card", label: "Credit Card" },
     { key: "goldLoan", type: "Gold Loan", label: "Gold Loan" },
     { key: "personalLoan", type: "Personal Loan", label: "Personal Loan" },
+    { key: "otherLoan", type: "Other Loan", label: "Other Loans" },
   ];
   liabilityMap.forEach(({ key, type, label }) => {
     const val = toNum(data.liabilityStatement?.[key]);
@@ -240,6 +263,30 @@ function normalizeSubmissionPayload(data) {
   const efAmount = toNum(data.emergencyFund?.amount);
   const termCover = toNum(data.termInsurance?.sumAssured);
   const healthCover = toNum(data.healthInsurance?.familyCover);
+  const vacationGoal = (data.goalItems || []).find((g) =>
+    (g.goalName || "").toLowerCase().includes("vacation")
+  );
+  const vpPerYearCost = toNum(
+    vacationGoal ? vacationGoal.expectedCost : data.vacationPlan?.perYearCost
+  );
+  const vpStartYear =
+    Number(vacationGoal?.targetYear || data.vacationPlan?.startYear) ||
+    currentYear + 2;
+  const vpYears = Math.min(
+    40,
+    Math.max(1, Number(data.vacationPlan?.years) || 25)
+  );
+  const vacationPlan = {
+    enabled: Boolean(vacationGoal || data.vacationPlan?.enabled || vpPerYearCost > 0),
+    startYear: vpStartYear,
+    years: vpYears,
+    perYearCost: vpPerYearCost,
+    sipPerMonth: data.vacationPlan?.sipPerMonth ? toNum(data.vacationPlan.sipPerMonth) : "",
+    singleInvestment: data.vacationPlan?.singleInvestment ? toNum(data.vacationPlan.singleInvestment) : "",
+    expectedReturn: Number(data.vacationPlan?.expectedReturn ?? 9),
+    sipAnnualTopup: Number(data.vacationPlan?.sipAnnualTopup ?? 5),
+    inflation: Number(data.vacationPlan?.inflation ?? 7),
+  };
 
   return {
     fullName: data.fullName,
@@ -249,7 +296,8 @@ function normalizeSubmissionPayload(data) {
     mobile: data.mobile,
     email: data.email,
     occupation: data.occupation,
-    address: data.address,
+    residentialStatus: data.residentialStatus || "Residential",
+    address: data.address || "",
     city: data.city,
     state: data.state,
     pan: data.pan || "",
@@ -293,6 +341,7 @@ function normalizeSubmissionPayload(data) {
     termInsuranceDetails: data.termInsurance,
     healthInsuranceDetails: data.healthInsurance,
     taxPlanning: data.taxPlanning,
+    vacationPlan,
     confirmationAgreed: true,
   };
 }
@@ -413,18 +462,24 @@ export default function ClientFinancialWizard() {
     toNum(watchedExpense?.loanEMI);
   const monthlySurplus = totalMonthlyIncome - totalMonthlyExpenses;
 
-  const totalAssets =
+  const financialAssetsTotal =
     toNum(watchedAssets?.fd) +
     toNum(watchedAssets?.sb) +
     toNum(watchedAssets?.shares) +
     toNum(watchedAssets?.mutualFund) +
     toNum(watchedAssets?.otherInvestment);
+  const physicalAssetsApproxTotal =
+    toNum(watchedAssets?.gold) +
+    toNum(watchedAssets?.property) +
+    toNum(watchedAssets?.otherPhysical);
+  const totalAssets = financialAssetsTotal + physicalAssetsApproxTotal;
   const totalLiabilities =
     toNum(watchedLiabilities?.housingLoan) +
     toNum(watchedLiabilities?.carLoan) +
     toNum(watchedLiabilities?.creditCard) +
     toNum(watchedLiabilities?.goldLoan) +
-    toNum(watchedLiabilities?.personalLoan);
+    toNum(watchedLiabilities?.personalLoan) +
+    toNum(watchedLiabilities?.otherLoan);
   const netWorth = totalAssets - totalLiabilities;
 
   // Load draft once on mount
@@ -434,6 +489,14 @@ export default function ClientFinancialWizard() {
       reset({
         ...defaultValues,
         ...draft.formData,
+        assetStatement: {
+          ...defaultValues.assetStatement,
+          ...(draft.formData.assetStatement || {}),
+        },
+        liabilityStatement: {
+          ...defaultValues.liabilityStatement,
+          ...(draft.formData.liabilityStatement || {}),
+        },
       });
     }
   }, [reset]);
@@ -459,6 +522,7 @@ export default function ClientFinancialWizard() {
       mobile: sampleClientData.mobile,
       email: sampleClientData.email,
       occupation: sampleClientData.occupation,
+      residentialStatus: sampleClientData.residentialStatus || "Residential",
       address: sampleClientData.address,
       city: sampleClientData.city,
       state: sampleClientData.state,
@@ -488,6 +552,9 @@ export default function ClientFinancialWizard() {
         shares: "850000",
         mutualFund: "1200000",
         otherInvestment: "800000",
+        gold: "400000",
+        property: "6500000",
+        otherPhysical: "0",
       },
       liabilityStatement: {
         housingLoan: "3200000",
@@ -495,9 +562,10 @@ export default function ClientFinancialWizard() {
         creditCard: "0",
         goldLoan: "0",
         personalLoan: "0",
+        otherLoan: "0",
       },
       emergencyFund: {
-        source: "Savings Account & Liquid Fund",
+        source: "Liquid Fund",
         institution: "HDFC Bank Ltd",
         amount: "350000",
       },
@@ -849,7 +917,7 @@ export default function ClientFinancialWizard() {
               </div>
 
               {/* Occupation */}
-              <div className="sm:col-span-2">
+              <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Occupation <span className="text-rose-500">*</span>
                 </label>
@@ -871,10 +939,33 @@ export default function ClientFinancialWizard() {
                 )}
               </div>
 
+              {/* Residential Status (NRI / Residential) */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Residential Status
+                </label>
+                <select
+                  {...register("residentialStatus")}
+                  className={`${inputBaseClass} ${
+                    errors.residentialStatus
+                      ? "border-rose-300 focus:border-rose-500"
+                      : "border-slate-200 focus:border-slate-800"
+                  }`}
+                >
+                  <option value="Residential">Residential India</option>
+                  <option value="NRI">NRI</option>
+                </select>
+                {errors.residentialStatus && (
+                  <p className="text-xs text-rose-600 mt-1">
+                    {errors.residentialStatus.message}
+                  </p>
+                )}
+              </div>
+
               {/* Residential Address */}
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Residential Address <span className="text-rose-500">*</span>
+                  Residential Address
                 </label>
                 <input
                   type="text"
@@ -918,16 +1009,15 @@ export default function ClientFinancialWizard() {
                 )}
               </div>
 
-              {/* State (with Indian State Recommendations) */}
+              {/* State */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   State <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
-                  list="indian-states"
                   maxLength={80}
-                  placeholder="Select or type state"
+                  placeholder="Enter state"
                   {...register("state")}
                   className={`${inputBaseClass} ${
                     errors.state
@@ -935,11 +1025,6 @@ export default function ClientFinancialWizard() {
                       : "border-slate-200 focus:border-slate-800"
                   }`}
                 />
-                <datalist id="indian-states">
-                  {INDIAN_STATES.map((st) => (
-                    <option key={st} value={st} />
-                  ))}
-                </datalist>
                 {errors.state && (
                   <p className="text-xs text-rose-600 mt-1">
                     {errors.state.message}
@@ -1019,9 +1104,9 @@ export default function ClientFinancialWizard() {
               {familyFields.map((field, index) => (
                 <div
                   key={field.id}
-                  className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60 grid grid-cols-1 sm:grid-cols-12 gap-3 items-start"
+                  className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-3 items-start"
                 >
-                  <div className="sm:col-span-3">
+                  <div className="sm:col-span-2 md:col-span-3">
                     <label className="block text-xs font-medium text-slate-600 mb-1">
                       Name
                     </label>
@@ -1039,7 +1124,7 @@ export default function ClientFinancialWizard() {
                     )}
                   </div>
 
-                  <div className="sm:col-span-2">
+                  <div className="md:col-span-2">
                     <label className="block text-xs font-medium text-slate-600 mb-1">
                       Relationship
                     </label>
@@ -1055,19 +1140,28 @@ export default function ClientFinancialWizard() {
                     </select>
                   </div>
 
-                  <div className="sm:col-span-2">
+                  <div className="md:col-span-2">
                     <label className="block text-xs font-medium text-slate-600 mb-1">
                       DOB
                     </label>
                     <input
                       type="date"
                       max={new Date().toISOString().split("T")[0]}
-                      {...register(`familyMembers.${index}.dob`)}
+                      {...register(`familyMembers.${index}.dob`, {
+                        onChange: (e) => {
+                          const computed = calculateAgeFromDOB(e.target.value);
+                          setValue(
+                            `familyMembers.${index}.age`,
+                            computed !== null ? String(computed) : "",
+                            { shouldValidate: true }
+                          );
+                        },
+                      })}
                       className={smallInputClass}
                     />
                   </div>
 
-                  <div className="sm:col-span-2">
+                  <div className="md:col-span-2">
                     <label className="block text-xs font-medium text-slate-600 mb-1">
                       Age
                     </label>
@@ -1089,7 +1183,7 @@ export default function ClientFinancialWizard() {
                     )}
                   </div>
 
-                  <div className="sm:col-span-2">
+                  <div className="md:col-span-2">
                     <label className="block text-xs font-medium text-slate-600 mb-1">
                       Occupation
                     </label>
@@ -1102,7 +1196,7 @@ export default function ClientFinancialWizard() {
                     />
                   </div>
 
-                  <div className="sm:col-span-1 flex sm:justify-end sm:pt-5">
+                  <div className="sm:col-span-2 md:col-span-1 flex justify-end md:pt-5">
                     <button
                       type="button"
                       onClick={() => removeFamily(index)}
@@ -1213,7 +1307,10 @@ export default function ClientFinancialWizard() {
                 </h4>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Household Expense
+                    Household Expense{" "}
+                    <span className="font-normal text-slate-500">
+                      (Food, Travel, Healthcare, Entertainment)
+                    </span>
                   </label>
                   <input
                     type="number"
@@ -1229,7 +1326,10 @@ export default function ClientFinancialWizard() {
 
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Monthly Savings
+                    Monthly Savings{" "}
+                    <span className="font-normal text-slate-500">
+                      (SIP, Chiti, RD, LIC, etc.)
+                    </span>
                   </label>
                   <input
                     type="number"
@@ -1301,33 +1401,72 @@ export default function ClientFinancialWizard() {
             }
           >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
                   Assets (₹)
                 </h4>
-                {[
-                  { key: "fd", label: "Fixed Deposit (FD)" },
-                  { key: "sb", label: "Savings Bank (SB)" },
-                  { key: "shares", label: "Shares" },
-                  { key: "mutualFund", label: "Mutual Fund" },
-                  { key: "otherInvestment", label: "Other Investment" },
-                ].map(({ key, label }) => (
-                  <div key={key}>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
-                      {label}
-                    </label>
-                    <input
-                      type="number"
-                      onWheel={(e) => e.currentTarget.blur()}
-                      inputMode="decimal"
-                      min={0}
-                      onKeyDown={preventInvalidNumberKeys}
-                      placeholder="0"
-                      {...register(`assetStatement.${key}`)}
-                      className={`${inputBaseClass} border-slate-200 focus:border-slate-800`}
-                    />
-                  </div>
-                ))}
+
+                <div className="space-y-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    Financial Assets
+                  </p>
+                  {[
+                    { key: "fd", label: "Fixed Deposit (FD)" },
+                    { key: "sb", label: "Savings Bank (SB)" },
+                    { key: "shares", label: "Shares" },
+                    { key: "mutualFund", label: "Mutual Fund" },
+                    { key: "otherInvestment", label: "Other Investment" },
+                  ].map(({ key, label }) => (
+                    <div key={key}>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        {label}
+                      </label>
+                      <input
+                        type="number"
+                        onWheel={(e) => e.currentTarget.blur()}
+                        inputMode="decimal"
+                        min={0}
+                        onKeyDown={preventInvalidNumberKeys}
+                        placeholder="0"
+                        {...register(`assetStatement.${key}`)}
+                        className={`${inputBaseClass} border-slate-200 focus:border-slate-800`}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-3 pt-2 border-t border-slate-100">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    Physical Assets{" "}
+                    <span className="font-normal normal-case text-slate-400">
+                      (Approximate Value)
+                    </span>
+                  </p>
+                  {[
+                    { key: "gold", label: "Gold" },
+                    { key: "property", label: "Property" },
+                    { key: "otherPhysical", label: "Others" },
+                  ].map(({ key, label }) => (
+                    <div key={key}>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        {label}{" "}
+                        <span className="font-normal text-slate-500">
+                          (Approximate Value)
+                        </span>
+                      </label>
+                      <input
+                        type="number"
+                        onWheel={(e) => e.currentTarget.blur()}
+                        inputMode="decimal"
+                        min={0}
+                        onKeyDown={preventInvalidNumberKeys}
+                        placeholder="0"
+                        {...register(`assetStatement.${key}`)}
+                        className={`${inputBaseClass} border-slate-200 focus:border-slate-800`}
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
 
               <div className="space-y-3">
@@ -1340,6 +1479,7 @@ export default function ClientFinancialWizard() {
                   { key: "creditCard", label: "Credit Card" },
                   { key: "goldLoan", label: "Gold Loan" },
                   { key: "personalLoan", label: "Personal Loan" },
+                  { key: "otherLoan", label: "Other Loans" },
                 ].map(({ key, label }) => (
                   <div key={key}>
                     <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -1374,6 +1514,12 @@ export default function ClientFinancialWizard() {
                 </strong>
               </span>
               <span>
+                Approx. Value:{" "}
+                <strong className="text-slate-900">
+                  {formatINR(physicalAssetsApproxTotal)}
+                </strong>
+              </span>
+              <span>
                 Net Worth:{" "}
                 <strong
                   className={netWorth >= 0 ? "text-emerald-700" : "text-rose-600"}
@@ -1387,7 +1533,7 @@ export default function ClientFinancialWizard() {
           {/* Emergency Fund, Insurance & Tax Planning */}
           <AccordionCard
             title="Emergency Fund, Insurance & Tax Planning"
-            subtitle="Liquidity reserve, term & health cover, 80(C) & 80(D)"
+            subtitle="Liquidity reserve, life & health cover, taxable income"
             icon={ShieldCheck}
             isOpen={openSections.protectionTax}
             onToggle={() => toggleSection("protectionTax")}
@@ -1401,13 +1547,16 @@ export default function ClientFinancialWizard() {
                   <label className="block text-xs font-medium text-slate-600 mb-1">
                     Source
                   </label>
-                  <input
-                    type="text"
-                    maxLength={100}
-                    placeholder="Savings / Liquid Fund"
+                  <select
                     {...register("emergencyFund.source")}
                     className={smallInputClass}
-                  />
+                  >
+                    <option value="">Select source</option>
+                    <option value="Savings Amount">Savings Amount</option>
+                    <option value="FD">FD</option>
+                    <option value="Liquid Fund">Liquid Fund</option>
+                    <option value="Others">Others</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
@@ -1440,7 +1589,7 @@ export default function ClientFinancialWizard() {
 
               <div className="space-y-3 p-4 rounded-xl bg-slate-50/70 border border-slate-200/70">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
-                  Term Insurance
+                  Life Insurance / Term plans
                 </h4>
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
@@ -1454,18 +1603,6 @@ export default function ClientFinancialWizard() {
                     onKeyDown={preventInvalidNumberKeys}
                     placeholder="0"
                     {...register("termInsurance.sumAssured")}
-                    className={smallInputClass}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
-                    Policy No
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={60}
-                    placeholder="Policy number"
-                    {...register("termInsurance.policyNo")}
                     className={smallInputClass}
                   />
                 </div>
@@ -1504,18 +1641,6 @@ export default function ClientFinancialWizard() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
-                    Policy No
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={60}
-                    placeholder="Policy number"
-                    {...register("healthInsurance.policyNo")}
-                    className={smallInputClass}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
                     Company Name
                   </label>
                   <input
@@ -1532,67 +1657,20 @@ export default function ClientFinancialWizard() {
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
                   Tax Planning
                 </h4>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      Total Income (₹)
-                    </label>
-                    <input
-                      type="number"
-                      onWheel={(e) => e.currentTarget.blur()}
-                      inputMode="decimal"
-                      min={0}
-                      onKeyDown={preventInvalidNumberKeys}
-                      placeholder="0"
-                      {...register("taxPlanning.totalIncome")}
-                      className={smallInputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      Taxable Income (₹)
-                    </label>
-                    <input
-                      type="number"
-                      onWheel={(e) => e.currentTarget.blur()}
-                      inputMode="decimal"
-                      min={0}
-                      onKeyDown={preventInvalidNumberKeys}
-                      placeholder="0"
-                      {...register("taxPlanning.taxableIncome")}
-                      className={smallInputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      Section 80 (C) (₹)
-                    </label>
-                    <input
-                      type="number"
-                      onWheel={(e) => e.currentTarget.blur()}
-                      inputMode="decimal"
-                      min={0}
-                      onKeyDown={preventInvalidNumberKeys}
-                      placeholder="0"
-                      {...register("taxPlanning.section80C")}
-                      className={smallInputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      Section 80 (D) (₹)
-                    </label>
-                    <input
-                      type="number"
-                      onWheel={(e) => e.currentTarget.blur()}
-                      inputMode="decimal"
-                      min={0}
-                      onKeyDown={preventInvalidNumberKeys}
-                      placeholder="0"
-                      {...register("taxPlanning.section80D")}
-                      className={smallInputClass}
-                    />
-                  </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Total Taxable Income (₹)
+                  </label>
+                  <input
+                    type="number"
+                    onWheel={(e) => e.currentTarget.blur()}
+                    inputMode="decimal"
+                    min={0}
+                    onKeyDown={preventInvalidNumberKeys}
+                    placeholder="0"
+                    {...register("taxPlanning.taxableIncome")}
+                    className={smallInputClass}
+                  />
                 </div>
               </div>
             </div>
@@ -1621,15 +1699,26 @@ export default function ClientFinancialWizard() {
                     <button
                       key={preset}
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        if (
+                          preset.toLowerCase() === "vacation" &&
+                          (watchedGoals || []).some((g) =>
+                            (g.goalName || "").toLowerCase().includes("vacation")
+                          )
+                        ) {
+                          return;
+                        }
                         appendGoal({
                           id: `gol-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
                           goalName: preset,
-                          targetYear: currentYear + 5,
-                          tenure: 5,
+                          targetYear:
+                            preset.toLowerCase() === "vacation"
+                              ? currentYear + 2
+                              : currentYear + 5,
+                          tenure: preset.toLowerCase() === "vacation" ? 2 : 5,
                           expectedCost: "",
-                        })
-                      }
+                        });
+                      }}
                       className="px-2.5 py-1 text-[11px] font-medium bg-slate-100 hover:bg-slate-900 hover:text-white text-slate-700 border border-slate-200/80 rounded-lg transition-colors cursor-pointer"
                     >
                       + {preset}
@@ -1640,12 +1729,18 @@ export default function ClientFinancialWizard() {
 
               {goalFields.length > 0 && (
                 <div className="space-y-3">
-                  {goalFields.map((field, index) => (
+                  {goalFields.map((field, index) => {
+                    const isVacationGoal = (
+                      watchedGoals?.[index]?.goalName || ""
+                    )
+                      .toLowerCase()
+                      .includes("vacation");
+                    return (
                     <div
                       key={field.id}
-                      className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60 grid grid-cols-1 sm:grid-cols-12 gap-3 items-start"
+                      className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-3 items-start"
                     >
-                      <div className="sm:col-span-5">
+                      <div className="sm:col-span-2 md:col-span-5">
                         <label className="block text-xs font-medium text-slate-600 mb-1">
                           Goal
                         </label>
@@ -1663,9 +1758,9 @@ export default function ClientFinancialWizard() {
                         )}
                       </div>
 
-                      <div className="sm:col-span-2">
+                      <div className={isVacationGoal ? "md:col-span-3" : "md:col-span-2"}>
                         <label className="block text-xs font-medium text-slate-600 mb-1">
-                          Target Year
+                          {isVacationGoal ? "Start Year" : "Target Year"}
                         </label>
                         <input
                           type="number"
@@ -1682,6 +1777,9 @@ export default function ClientFinancialWizard() {
                                   `goalItems.${index}.tenure`,
                                   yr - currentYear
                                 );
+                                if (isVacationGoal) {
+                                  setValue("vacationPlan.startYear", yr);
+                                }
                               }
                             },
                           })}
@@ -1689,25 +1787,27 @@ export default function ClientFinancialWizard() {
                         />
                       </div>
 
-                      <div className="sm:col-span-2">
-                        <label className="block text-xs font-medium text-slate-600 mb-1">
-                          Tenure (Yrs)
-                        </label>
-                        <input
-                          type="number"
-                          onWheel={(e) => e.currentTarget.blur()}
-                          inputMode="numeric"
-                          min={0}
-                          max={70}
-                          onKeyDown={preventInvalidNumberKeys}
-                          {...register(`goalItems.${index}.tenure`)}
-                          className={smallInputClass}
-                        />
-                      </div>
+                      {!isVacationGoal && (
+                        <div className="md:col-span-2">
+                          <label className="block text-xs font-medium text-slate-600 mb-1">
+                            Tenure (Yrs)
+                          </label>
+                          <input
+                            type="number"
+                            onWheel={(e) => e.currentTarget.blur()}
+                            inputMode="numeric"
+                            min={0}
+                            max={70}
+                            onKeyDown={preventInvalidNumberKeys}
+                            {...register(`goalItems.${index}.tenure`)}
+                            className={smallInputClass}
+                          />
+                        </div>
+                      )}
 
-                      <div className="sm:col-span-2">
-                        <label className="block text-xs font-medium text-slate-600 mb-1">
-                          Exp Cost (₹)
+                      <div className={isVacationGoal ? "md:col-span-3" : "md:col-span-2"}>
+                        <label className="block text-xs font-medium text-slate-600 mb-1 whitespace-nowrap">
+                          {isVacationGoal ? "Yearly Approx Cost (₹)" : "Exp Cost (₹)"}
                         </label>
                         <input
                           type="number"
@@ -1716,12 +1816,18 @@ export default function ClientFinancialWizard() {
                           min={0}
                           onKeyDown={preventInvalidNumberKeys}
                           placeholder="0"
-                          {...register(`goalItems.${index}.expectedCost`)}
+                          {...register(`goalItems.${index}.expectedCost`, {
+                            onChange: (e) => {
+                              if (isVacationGoal) {
+                                setValue("vacationPlan.perYearCost", e.target.value);
+                              }
+                            },
+                          })}
                           className={smallInputClass}
                         />
                       </div>
 
-                      <div className="sm:col-span-1 flex sm:justify-end sm:pt-5">
+                      <div className="sm:col-span-2 md:col-span-1 flex justify-end md:pt-5">
                         <button
                           type="button"
                           onClick={() => removeGoal(index)}
@@ -1732,7 +1838,8 @@ export default function ClientFinancialWizard() {
                         </button>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 

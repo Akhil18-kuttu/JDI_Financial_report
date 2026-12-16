@@ -834,7 +834,7 @@ export default function AdminDashboardPage() {
                       {selectedSubmission.email || "Not provided"}
                     </span>
                   </div>
-                  <div className="sm:col-span-2">
+                  <div>
                     <span className="text-[10px] uppercase tracking-wider text-[#5F6476] block">
                       Location
                     </span>
@@ -844,6 +844,14 @@ export default function AdminDashboardPage() {
                         .join(", ") ||
                         selectedSubmission.data?.address ||
                         "Not provided"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider text-[#5F6476] block">
+                      Residential Status
+                    </span>
+                    <span className="font-semibold text-[#262A48] mt-0.5 block">
+                      {selectedSubmission.data?.residentialStatus || "Residential"}
                     </span>
                   </div>
                 </div>

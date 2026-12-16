@@ -174,3 +174,151 @@ export function calculateRequiredMonthlySIP(
   const sipFactor = ((Math.pow(1 + monthlyRate, totalMonths) - 1) / monthlyRate) * (1 + monthlyRate);
   return Math.round(netFVRequired / sipFactor);
 }
+
+export const DEFAULT_VACATION_PLAN = {
+  enabled: false,
+  startYear: "",
+  years: 25,
+  perYearCost: 0,
+  sipPerMonth: "",
+  singleInvestment: "",
+  expectedReturn: 9,
+  sipAnnualTopup: 5,
+  inflation: 7,
+};
+
+function simulateVacationSchedule({
+  startYear,
+  durationYears,
+  startAge,
+  perYearCost,
+  sipPerMonth,
+  singleInvestment,
+  monthlyRate,
+  sipAnnualTopup,
+  inflation,
+}) {
+  const rows = [];
+  let prevBalance = singleInvestment;
+  let totalTravelExp = 0;
+
+  for (let yr = 0; yr <= durationYears; yr++) {
+    const monthlySavings = sipPerMonth * Math.pow(1 + sipAnnualTopup, yr);
+    const eoyForecastedFund =
+      monthlyRate > 0
+        ? prevBalance * Math.pow(1 + monthlyRate, 12) +
+          monthlySavings *
+            (((Math.pow(1 + monthlyRate, 12) - 1) / monthlyRate) * (1 + monthlyRate))
+        : prevBalance + monthlySavings * 12;
+
+    const travelExp = perYearCost * Math.pow(1 + inflation, yr);
+    const eoyBalanceFund = eoyForecastedFund - travelExp;
+    prevBalance = eoyBalanceFund;
+    totalTravelExp += Math.round(travelExp);
+
+    rows.push({
+      year: startYear + yr,
+      yr,
+      age: startAge + yr,
+      purpose: "Vacation",
+      eoyForecastedFund: Math.round(eoyForecastedFund),
+      travelExp: Math.round(travelExp),
+      eoyBalanceFund: Math.round(eoyBalanceFund),
+      monthlySavings: Math.round(monthlySavings),
+    });
+  }
+
+  return { rows, totalTravelExp, rawEndingBalance: prevBalance };
+}
+
+/**
+ * Generates the year-by-year Vacation Plan Future Cash Flow Statement
+ * matching the Excel model: FV((1+r)^(1/12)-1, 12, -sip*(1+topup)^yr, -prevBal, 1).
+ * If sipPerMonth is not provided, calculates the required starting monthly SIP
+ * from the user's yearly vacation cost.
+ * @param {object} planInput
+ * @param {number} clientAge
+ * @param {number} currentYear
+ */
+export function generateVacationPlanSchedule(
+  planInput = {},
+  clientAge = 30,
+  currentYear = new Date().getFullYear()
+) {
+  const plan = { ...DEFAULT_VACATION_PLAN, ...(planInput || {}) };
+  const startYear = Number(plan.startYear) || currentYear + 2;
+  const durationYears = Math.min(40, Math.max(1, Math.trunc(Number(plan.years) || 25)));
+  const perYearCost = Math.max(0, parseINR(plan.perYearCost));
+  const singleInvestment = Math.max(0, parseINR(plan.singleInvestment));
+  const expectedReturn = Math.max(0, parseFloat(plan.expectedReturn) || 0) / 100;
+  const sipAnnualTopup = Math.max(0, parseFloat(plan.sipAnnualTopup) || 0) / 100;
+  const inflation = Math.max(0, parseFloat(plan.inflation) || 0) / 100;
+
+  const monthlyRate = expectedReturn > 0 ? Math.pow(1 + expectedReturn, 1 / 12) - 1 : 0;
+  const startAge = Math.max(18, Number(clientAge || 30)) + Math.max(0, startYear - currentYear);
+
+  const hasExplicitSip =
+    plan.sipPerMonth !== "" &&
+    plan.sipPerMonth !== null &&
+    plan.sipPerMonth !== undefined;
+
+  let sipPerMonth = hasExplicitSip ? Math.max(0, parseINR(plan.sipPerMonth)) : 0;
+
+  if (!hasExplicitSip && perYearCost > 0) {
+    const baseRun = simulateVacationSchedule({
+      startYear,
+      durationYears,
+      startAge,
+      perYearCost,
+      sipPerMonth: 0,
+      singleInvestment,
+      monthlyRate,
+      sipAnnualTopup,
+      inflation,
+    });
+    if (baseRun.rawEndingBalance < 0) {
+      const unitSipRun = simulateVacationSchedule({
+        startYear,
+        durationYears,
+        startAge,
+        perYearCost: 0,
+        sipPerMonth: 1,
+        singleInvestment: 0,
+        monthlyRate,
+        sipAnnualTopup,
+        inflation,
+      });
+      if (unitSipRun.rawEndingBalance > 0) {
+        sipPerMonth = Math.ceil(-baseRun.rawEndingBalance / unitSipRun.rawEndingBalance);
+      }
+    }
+  }
+
+  const { rows, totalTravelExp } = simulateVacationSchedule({
+    startYear,
+    durationYears,
+    startAge,
+    perYearCost,
+    sipPerMonth,
+    singleInvestment,
+    monthlyRate,
+    sipAnnualTopup,
+    inflation,
+  });
+
+  return {
+    assumptions: {
+      startYear,
+      years: durationYears,
+      perYearCost,
+      sipPerMonth,
+      singleInvestment,
+      expectedReturn: Math.round(expectedReturn * 1000) / 10,
+      sipAnnualTopup: Math.round(sipAnnualTopup * 1000) / 10,
+      inflation: Math.round(inflation * 1000) / 10,
+    },
+    rows,
+    totalTravelExp,
+    endingBalance: rows.length > 0 ? rows[rows.length - 1].eoyBalanceFund : 0,
+  };
+}
